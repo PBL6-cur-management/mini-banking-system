@@ -1,0 +1,24 @@
+{
+  "users": [
+    {
+      "name": "minibank",
+      "password_hash": "O16T+xRUcX0x1rtAkgHOPyzP9UmrgYg7qiXR1is3FaAdBFCQ",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": ["administrator"]
+    }
+  ],
+  "vhosts": [{ "name": "/" }],
+  "permissions": [
+    { "user": "minibank", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*" }
+  ],
+  "exchanges": [
+    { "name": "minibank.events", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+  ],
+  "queues": [
+    { "name": "report.events", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} }
+  ],
+  "bindings": [
+    { "source": "minibank.events", "vhost": "/", "destination": "report.events", "destination_type": "queue", "routing_key": "transaction.*", "arguments": {} },
+    { "source": "minibank.events", "vhost": "/", "destination": "report.events", "destination_type": "queue", "routing_key": "account.*", "arguments": {} }
+  ]
+}
