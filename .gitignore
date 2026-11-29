@@ -3,3 +3,10 @@ docs/implementation/
 docs/testing/
 docs/troubleshooting/
 docs/progress/
+__pycache__/
+*.pyc
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.impeccable/review/
+.impeccable/mocks/
+.claude/settings.local.json

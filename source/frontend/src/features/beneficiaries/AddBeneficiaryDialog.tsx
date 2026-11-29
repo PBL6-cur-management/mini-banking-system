@@ -16,10 +16,10 @@ import { TextField } from '../../shared/ui/TextField';
 import { ACCOUNT_NUMBER_LENGTH, BENEFICIARIES_QUERY_KEY, NICKNAME_MAX_LENGTH } from './beneficiary-queries';
 import { useAccountLookup } from './useAccountLookup';
 
-interface Props { open: boolean; onClose: () => void; initialAccountNumber?: string; onSaved?: (beneficiary: BeneficiaryDto) => void }
+interface Props { open: boolean; onClose: () => void; initialAccountNumber?: string; onSaved?: (beneficiary: BeneficiaryDto) => void; inline?: boolean }
 const DUPLICATE_CODE = 'ALREADY_EXISTS';
 
-export function AddBeneficiaryDialog({ open, onClose, initialAccountNumber = '', onSaved }: Props) {
+export function AddBeneficiaryDialog({ open, onClose, initialAccountNumber = '', onSaved, inline }: Props) {
   const [number, setNumber] = useState(initialAccountNumber);
   const [nickname, setNickname] = useState('');
   const [nicknameEdited, setNicknameEdited] = useState(false);
@@ -33,7 +33,7 @@ export function AddBeneficiaryDialog({ open, onClose, initialAccountNumber = '',
   } });
   useEffect(() => { if (open) { setNumber(initialAccountNumber); setNickname(''); setNicknameEdited(false); } }, [open, initialAccountNumber]);
   const duplicate = save.error instanceof ApiRequestError && save.error.code === DUPLICATE_CODE;
-  return <Modal open={open} title="Thêm người nhận" onClose={save.isPending ? () => undefined : onClose}>
+  const content = <>
     <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (matches && displayedNickname.trim()) save.mutate(); }}>
       <TextField label="Số tài khoản" inputMode="numeric" maxLength={ACCOUNT_NUMBER_LENGTH} value={number}
         onChange={(event) => { setNumber(event.target.value.replace(/\D/g, '')); save.reset(); }}
@@ -46,5 +46,6 @@ export function AddBeneficiaryDialog({ open, onClose, initialAccountNumber = '',
       <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={save.isPending} onClick={onClose}>Hủy</Button>
         <Button type="submit" disabled={!matches || !displayedNickname.trim()} loading={save.isPending}>Lưu người nhận</Button></div>
     </form>
-  </Modal>;
+  </>;
+  return inline ? <section aria-label="Thêm người nhận" className="form-sheet mb-6 max-w-xl"><h2 className="mb-4 text-lg font-semibold">Thêm người nhận</h2>{content}</section> : <Modal open={open} title="Thêm người nhận" onClose={save.isPending ? () => undefined : onClose}>{content}</Modal>;
 }

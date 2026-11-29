@@ -8,6 +8,7 @@ import { TXN_DESCRIPTION_MAX_LENGTH } from '../../api/transaction/limits';
 import { ACCOUNT_STATUS_LABEL } from '../../shared/labels/account-labels';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
+import { ErrorState } from '../../shared/ui/ErrorState';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { Spinner } from '../../shared/ui/Spinner';
 import { TextField } from '../../shared/ui/TextField';
@@ -40,10 +41,11 @@ export function TransferForm({ initialRecipient, onReview }: { initialRecipient:
 
   const blocker = transferBlocker(source, recipient, lookup.isError, amount);
   if (accounts.isPending) return <Spinner />;
+  if (accounts.isError) return <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />;
   if (!active.length) return <Card>Bạn chưa có tài khoản đang hoạt động để chuyển tiền.</Card>;
 
   return (
-    <Card>
+    <Card className="form-sheet">
       <form className="space-y-4" noValidate onSubmit={form.handleSubmit((values) => {
         if (source && recipient) onReview({ values, source, recipient });
       })}>
@@ -60,7 +62,7 @@ export function TransferForm({ initialRecipient, onReview }: { initialRecipient:
         <TextField label="Nội dung" maxLength={TXN_DESCRIPTION_MAX_LENGTH} error={form.formState.errors.description?.message}
           {...form.register('description')} />
         {blocker && <p role="alert" className="text-sm text-debit">{blocker}</p>}
-        <Button type="submit" disabled={!!blocker || !recipient}>Tiếp tục</Button>
+        <div className="border-t border-gray-200 pt-4"><Button type="submit" disabled={!!blocker || !recipient}>Kiểm tra chuyển tiền</Button></div>
       </form>
     </Card>
   );

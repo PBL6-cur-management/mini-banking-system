@@ -16,12 +16,12 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
 export function DemoAccounts({ onPick }: { onPick: (email: string, password: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mt-6 rounded-lg border border-gray-200 bg-white text-sm">
+    <div className="mt-7 border-t border-gray-200 text-sm">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between px-4 py-3 font-medium text-gray-600"
+        className="flex min-h-11 w-full items-center justify-between py-3 font-medium text-gray-600"
       >
         Tài khoản demo
         <ChevronDown className={`size-4 transition ${open ? 'rotate-180' : ''}`} />

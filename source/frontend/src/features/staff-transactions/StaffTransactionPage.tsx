@@ -37,7 +37,7 @@ export function StaffTransactionPage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <MoneyText amount={t.amount} className="text-3xl font-semibold" />
+            <div><p className="mb-1 text-sm text-gray-500">{t.status === 'COMPLETED' ? 'Số tiền đã thực hiện' : 'Số tiền yêu cầu'}</p><MoneyText amount={t.amount} className="text-xl font-semibold" /></div>
             <Badge tone={TXN_STATUS_TONE[t.status]}>{TXN_STATUS_LABEL[t.status]}</Badge>
           </div>
           {t.status === 'FAILED' && t.failureReason && <Alert tone="error">{FAILURE_REASON_LABEL[t.failureReason]}</Alert>}
@@ -66,5 +66,5 @@ export function StaffTransactionPage() {
 }
 
 function Field({ label, value, children }: { label: string; value?: string; children?: React.ReactNode }) {
-  return <div><dt className="text-gray-500">{label}</dt><dd className="break-all">{value ?? children}</dd></div>;
+  return <div className="grid gap-1 border-b border-gray-100 pb-3 sm:grid-cols-[140px_minmax(0,1fr)]"><dt className="text-gray-500">{label}</dt><dd className="break-all">{value ?? children}</dd></div>;
 }

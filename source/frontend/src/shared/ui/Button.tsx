@@ -23,13 +23,13 @@ export function Button({
       {...rest}
       disabled={rest.disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-lg px-4 h-11 font-medium transition disabled:opacity-50',
+        'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:border disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-600',
         VARIANT_CLASS[variant],
         className,
       )}
     >
       {loading && <Spinner size="sm" />}
-      {children}
+      <span className="inline-flex items-center justify-center gap-2">{children}</span>
     </button>
   );
 }

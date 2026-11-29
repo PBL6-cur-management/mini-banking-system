@@ -36,7 +36,7 @@ services:
       - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./infra/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_connectivity"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -106,7 +106,7 @@ services:
   report-service:
     build: ./source/backend/report
     environment:
-      <<: *db
+      <<: [*db, *mq]
       PORT: 3005
       DB_NAME: report_db
       DB_USER: report_user
@@ -148,6 +148,9 @@ services:
         VITE_API_URL: http://localhost:3000
     ports:
       - "8080:80"
+    healthcheck:
+      <<: *node-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
     depends_on:
       api-gateway: { condition: service_healthy }
 

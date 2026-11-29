@@ -11,7 +11,6 @@ import { session } from '../../auth/session';
 import { describeError } from '../../shared/errors/error-messages';
 import { Alert } from '../../shared/ui/Alert';
 import { Button } from '../../shared/ui/Button';
-import { Card } from '../../shared/ui/Card';
 import { PasswordField } from '../../shared/ui/PasswordField';
 import { TextField } from '../../shared/ui/TextField';
 import { registerSchema, type RegisterForm } from './auth.schemas';
@@ -47,9 +46,9 @@ export function RegisterPage() {
   const showAlert = signUp.error && !(signUp.error instanceof ApiRequestError && signUp.error.code === ERROR_CODE.ALREADY_EXISTS);
 
   return (
-    <Card className="p-8">
-      <h1 className="text-2xl font-semibold text-ink">Đăng ký</h1>
-      <p className="mb-6 text-sm text-gray-500">Mở tài khoản MiniBank trong vài phút</p>
+    <div className="auth-form">
+      <h1 className="text-[28px] font-bold tracking-tight text-ink">Đăng ký</h1>
+      <p className="mb-7 mt-2 text-sm text-gray-500">Tạo hồ sơ khách hàng để sử dụng MiniBank.</p>
 
       <form onSubmit={handleSubmit((v) => signUp.mutate(v))} className="space-y-4" noValidate>
         {showAlert && (
@@ -93,6 +92,6 @@ export function RegisterPage() {
           Đăng nhập
         </Link>
       </p>
-    </Card>
+    </div>
   );
 }

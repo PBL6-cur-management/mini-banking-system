@@ -11,12 +11,12 @@ const STATUS_FILTER_LABEL: Record<TxnStatus, string> = {
   PENDING: 'Mới tạo', FUNDS_HELD: 'Đã giữ tiền', PAYMENT_CONFIRMED: 'Đang hoàn tất', COMPENSATING: 'Đang hoàn tiền', COMPLETED: 'Thành công', FAILED: 'Thất bại',
 };
 const KINDS: TxnKind[] = ['TRANSFER', 'BILL_PAYMENT'];
-const SELECT_CLASS = 'mt-1 block h-11 rounded-lg border border-gray-300 bg-white px-3';
+const SELECT_CLASS = 'mt-1 block h-12 rounded-lg border border-gray-300 bg-gray-50 px-3';
 
 export function MonitorFilters({ value, onChange }: { value: TransactionsQuery; onChange: (query: TransactionsQuery) => void }) {
   const set = (patch: Partial<TransactionsQuery>) => onChange({ ...value, ...patch });
   return (
-    <div className="mb-4 flex flex-wrap items-start gap-3">
+    <div className="mb-5 flex flex-wrap items-start gap-4 border-b border-gray-200 pb-5">
       <UuidField label="Mã giao dịch" value={value.id} onCommit={(id) => set({ id })} />
       <UuidField label="Mã khách hàng" value={value.userId} onCommit={(userId) => set({ userId })} />
       <label className="text-sm">Loại
@@ -45,7 +45,7 @@ function UuidField({ label, value, onCommit }: { label: string; value?: string; 
   const invalid = trimmed !== '' && !UUID_PATTERN.test(trimmed);
   const commit = () => { if (!invalid && (trimmed || undefined) !== value) onCommit(trimmed || undefined); };
   return (
-    <TextField label={label} className="w-72" value={text} error={invalid ? 'Mã không hợp lệ' : undefined}
+    <TextField label={label} className="w-full sm:w-64" value={text} error={invalid ? 'Mã không hợp lệ' : undefined}
       onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
   );
 }

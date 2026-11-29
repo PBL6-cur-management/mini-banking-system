@@ -29,7 +29,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={clsx(
-            'h-11 w-full rounded-lg border bg-white px-3 text-ink outline-none transition focus:ring-2 focus:ring-brand-600',
+            'h-12 w-full rounded-lg border bg-gray-50 px-3.5 text-sm text-ink outline-none transition-colors focus:border-brand-600 focus:bg-white focus:ring-1 focus:ring-brand-600 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500',
             error ? 'border-debit' : 'border-gray-300',
             trailing && 'pr-11',
           )}

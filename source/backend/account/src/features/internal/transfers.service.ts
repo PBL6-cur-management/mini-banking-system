@@ -43,6 +43,11 @@ export class TransfersService {
     if (from.id === to.id) throw unprocessable(ErrorCode.SAME_ACCOUNT, 'Source and destination are the same account');
     const locked = await queryRows<AccountRow>(manager,
       `SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR UPDATE`, [from.id, to.id]);
+    // A duplicate caller can have missed the precheck while the first caller
+    // still held these locks. Re-read after waiting, before checking balances
+    // or account status changed by the original transfer.
+    const completed = await this.findCompleted(manager, request.transactionId);
+    if (completed) return completed;
     const source = locked.find((account) => account.id === from.id)!;
     const destination = locked.find((account) => account.id === to.id)!;
     assertCanDebit(source, request.amount);

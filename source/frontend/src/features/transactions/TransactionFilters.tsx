@@ -35,7 +35,7 @@ function ChipGroup({ chips, selected, onPick }: {
     <div className="flex flex-wrap gap-2">
       {chips.map((chip) => (
         <button key={chip.label} type="button" aria-pressed={chip.value === selected} onClick={() => onPick(chip.value)}
-          className={clsx('h-9 rounded-full border px-4 text-sm',
+          className={clsx('min-h-11 rounded-lg border px-4 text-sm',
             chip.value === selected ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-gray-300 bg-white text-ink')}>
           {chip.label}
         </button>

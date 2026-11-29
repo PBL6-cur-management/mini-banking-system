@@ -10,7 +10,8 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "dev": "nest start --watch -e \"node --env-file-if-exists=.env\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test tests/*.test.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.11",

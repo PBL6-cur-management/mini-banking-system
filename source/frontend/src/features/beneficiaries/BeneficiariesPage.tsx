@@ -18,7 +18,8 @@ export function BeneficiariesPage() {
   if (beneficiaries.isError) return <ErrorState error={beneficiaries.error} onRetry={() => void beneficiaries.refetch()} />;
   return <><PageHeader title="Danh bạ người nhận" subtitle={`${beneficiaries.data.length}/${MAX_BENEFICIARIES}`}
     actions={<Button disabled={beneficiaries.data.length >= MAX_BENEFICIARIES} onClick={() => setAdding(true)}>Thêm người nhận</Button>} />
-    <Card>{beneficiaries.data.length === 0 ? <EmptyState title="Chưa có người nhận nào" />
+    {adding && <AddBeneficiaryDialog inline open onClose={() => setAdding(false)} />}
+    <Card>{beneficiaries.data.length === 0 ? <EmptyState title="Chưa có người nhận nào" description="Thêm số tài khoản và tên gợi nhớ để chuyển tiền lần sau." />
       : beneficiaries.data.map((beneficiary) => <BeneficiaryRow key={beneficiary.id} beneficiary={beneficiary} />)}</Card>
-    {adding && <AddBeneficiaryDialog open onClose={() => setAdding(false)} />}</>;
+    </>;
 }

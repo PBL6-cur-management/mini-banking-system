@@ -27,11 +27,11 @@ export function StaffCustomerPage() {
       {user.data && (
         <Card className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-semibold text-ink">{user.data.fullName}</h1>
               <UserStatusBadge status={user.data.status} />
             </div>
-            <p className="mt-2 text-sm text-gray-600">{user.data.email}</p>
+            <p className="mt-2 break-all text-sm text-gray-600">{user.data.email}</p>
             <p className="text-sm text-gray-600">{user.data.phone}</p>
             <p className="mt-2 text-xs text-gray-500">Tạo lúc {formatDateTime(user.data.createdAt)}</p>
           </div>

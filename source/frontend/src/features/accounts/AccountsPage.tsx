@@ -17,7 +17,7 @@ export function AccountsPage() {
   const closed = accounts.data.filter((account) => account.status === 'CLOSED');
   const cards = (items: typeof accounts.data) => items.map((account) => <AccountSummaryCard key={account.id} account={account} to={PATHS.account(account.id)} />);
   return <><PageHeader title="Tài khoản của tôi" actions={<OpenAccountButton />} />
-    {visible.length === 0 ? <EmptyState title="Bạn chưa có tài khoản đang hoạt động" /> : <div className="grid gap-4 md:grid-cols-2">{cards(visible)}</div>}
+    {visible.length === 0 ? <EmptyState title="Bạn chưa có tài khoản đang hoạt động" description="Chọn Mở tài khoản để tạo tài khoản thanh toán VND." /> : <div className="grid gap-5 lg:grid-cols-2">{cards(visible)}</div>}
     {closed.length > 0 && <details className="mt-6"><summary className="cursor-pointer font-medium">Tài khoản đã đóng ({closed.length})</summary>
       <div className="mt-4 grid gap-4 md:grid-cols-2">{cards(closed)}</div></details>}</>;
 }
