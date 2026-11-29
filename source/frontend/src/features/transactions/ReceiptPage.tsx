@@ -13,7 +13,7 @@ export function ReceiptPage() {
   if (!t) return <Spinner />;
   if (t.status !== 'COMPLETED') return <Navigate to={PATHS.transaction(t.id)} replace />;
   return (
-    <main className="mx-auto max-w-sm bg-white p-6 text-slate-900 print:max-w-none print:p-0">
+    <main className="receipt-sheet text-ink print:max-w-none print:p-0">
       <div className="no-print mb-4 flex items-center justify-between print:hidden">
         <Link to={PATHS.transaction(t.id)} className="text-sm text-brand-600 hover:underline">Quay lại</Link>
         <Button onClick={() => window.print()}>In / Lưu PDF</Button>

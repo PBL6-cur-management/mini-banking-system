@@ -23,6 +23,9 @@ import { TransactionResultPage } from '../features/transactions/TransactionResul
 import { ReceiptPage } from '../features/transactions/ReceiptPage';
 import { TransactionMonitorPage } from '../features/staff-transactions/TransactionMonitorPage';
 import { StaffTransactionPage } from '../features/staff-transactions/StaffTransactionPage';
+import { BillsPage } from '../features/payments/BillsPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
+import { StaffReportsPage } from '../features/reports/StaffReportsPage';
 
 export const router = createBrowserRouter([
   {
@@ -43,6 +46,8 @@ export const router = createBrowserRouter([
           { path: PATHS.beneficiaries, element: <BeneficiariesPage /> },
           { path: '/accounts/:id', element: <AccountDetailPage /> },
           { path: PATHS.transfer, element: <TransferPage /> },
+          { path: PATHS.bills, element: <BillsPage /> },
+          { path: PATHS.reports, element: <ReportsPage /> },
           { path: PATHS.transactions, element: <TransactionsPage /> },
           { path: '/transactions/:id', element: <TransactionDetailPage /> },
           { path: '/transactions/:id/result', element: <TransactionResultPage /> },
@@ -64,6 +69,7 @@ export const router = createBrowserRouter([
           { path: '/staff/accounts/:id', element: <StaffAccountPage /> },
           { path: PATHS.staff.customerPattern, element: <StaffCustomerPage /> },
           { path: PATHS.staff.transactions, element: <TransactionMonitorPage /> },
+          { path: PATHS.staff.reports, element: <StaffReportsPage /> },
           { path: '/staff/transactions/:id', element: <StaffTransactionPage /> },
           { path: PATHS.staff.profile, element: <ProfilePage /> },
         ],

@@ -15,6 +15,8 @@ import { AddBeneficiaryDialog } from '../beneficiaries/AddBeneficiaryDialog';
 import { DASHBOARD_QUERY_KEY } from '../dashboard/DashboardPage';
 import { TransactionStatusHero } from './TransactionStatusHero';
 import { useTransaction } from './transaction-queries';
+import { BILLS_QUERY_KEY, SAVED_BILLS_QUERY_KEY } from '../payments/payment-queries';
+import { REPORTS_QUERY_KEY } from '../reports/report-utils';
 
 export function TransactionResultPage() {
   const { id = '' } = useParams();
@@ -28,13 +30,16 @@ export function TransactionResultPage() {
     if (final) {
       void qc.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY });
       void qc.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: BILLS_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: SAVED_BILLS_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: REPORTS_QUERY_KEY });
     }
   }, [final, qc]);
 
   if (isError) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!t) return <Spinner />;
   return (
-    <Card className="mx-auto max-w-md text-center">
+    <Card className="form-sheet max-w-xl">
       <TransactionStatusHero transaction={t} pollingGaveUp={pollingGaveUp} />
       {replayed && <Badge tone="neutral">Đã ghi trước đó</Badge>}
       <dl className="mt-4 space-y-3 text-left text-sm">
@@ -57,10 +62,11 @@ function ResultActions({ transaction: t }: { transaction: TransactionDto }) {
   const [saving, setSaving] = useState(false);
   const transferDone = t.kind === 'TRANSFER' && t.status === 'COMPLETED';
   return (
-    <div className="no-print mt-6 flex flex-col gap-2">
+    <div className="no-print mt-6 flex flex-wrap gap-2 border-t border-gray-200 pt-5">
       {t.status === 'COMPLETED' && <LinkButton to={PATHS.receipt(t.id)}>Xem biên lai</LinkButton>}
       {transferDone && <Button variant="secondary" onClick={() => setSaving(true)}>Lưu người nhận</Button>}
       {t.kind === 'TRANSFER' && <LinkButton to={PATHS.transfer} secondary>Giao dịch mới</LinkButton>}
+      {t.kind === 'BILL_PAYMENT' && <LinkButton to={PATHS.bills} secondary>Thanh toán hóa đơn khác</LinkButton>}
       <LinkButton to={PATHS.home} secondary>Về trang chủ</LinkButton>
       {transferDone && (
         <AddBeneficiaryDialog open={saving} onClose={() => setSaving(false)} initialAccountNumber={t.toAccountNumber ?? ''} />
@@ -75,5 +81,5 @@ function LinkButton({ to, secondary, children }: { to: string; secondary?: boole
 }
 
 function Row({ label, value }: { label: string; value: string }) {
-  return <div><dt className="text-gray-500">{label}</dt><dd className="break-words">{value}</dd></div>;
+  return <div className="grid gap-1 sm:grid-cols-[140px_minmax(0,1fr)]"><dt className="text-gray-500">{label}</dt><dd className="break-words">{value}</dd></div>;
 }

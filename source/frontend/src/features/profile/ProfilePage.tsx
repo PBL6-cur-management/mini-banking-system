@@ -29,20 +29,21 @@ export function ProfilePage() {
   return (
     <>
       <PageHeader title="Hồ sơ" />
-      <div className="grid max-w-2xl gap-6">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
           <h2 className="mb-4 text-lg font-semibold text-ink">Thông tin cá nhân</h2>
           <dl className="divide-y divide-gray-100">
             {rows.map(([label, value]) => (
               <div key={label} className="flex justify-between gap-4 py-2.5 text-sm">
                 <dt className="text-gray-500">{label}</dt>
-                <dd className="text-right font-medium text-ink">{value}</dd>
+                <dd className="min-w-0 break-words text-right font-medium text-ink">{value}</dd>
               </div>
             ))}
           </dl>
         </Card>
-        {user.role === 'CUSTOMER' && <PhoneForm initial={user.phone} />}
-        <ChangePasswordForm />
+        <div className="space-y-6">{user.role === 'CUSTOMER' && <PhoneForm initial={user.phone} />}
+          <ChangePasswordForm />
+        </div>
       </div>
     </>
   );

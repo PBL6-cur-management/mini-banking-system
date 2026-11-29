@@ -1,4 +1,4 @@
-import 'reflect-metadata';
+﻿import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -6,9 +6,10 @@ import { HttpErrorFilter } from './common/http-error.filter';
 import { requestId } from './common/request-id.middleware';
 import { toValidationError } from './common/validation-error.factory';
 import { config } from './config';
+import { JsonLogger } from './common/json-logger';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { logger: new JsonLogger() });
   app.use(requestId);
   app.useGlobalPipes(
     new ValidationPipe({

@@ -7,13 +7,14 @@ import { PUBLIC_PREFIX } from './common/public-prefix';
 import { REQUEST_ID_HEADER, requestId } from './common/request-id.middleware';
 import { toValidationError } from './common/validation-error.factory';
 import { config } from './config';
+import { StructuredLogger } from './common/structured-logger';
 
 const IDEMPOTENT_REPLAYED_HEADER = 'idempotent-replayed';
 const CONTENT_DISPOSITION_HEADER = 'content-disposition';
 
 async function bootstrap(): Promise<void> {
   // A body parser would consume the stream before the proxy can forward it.
-  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  const app = await NestFactory.create(AppModule, { bodyParser: false, logger: new StructuredLogger('api-gateway') });
   app.enableCors({
     origin: config.corsOrigins,
     exposedHeaders: [REQUEST_ID_HEADER, IDEMPOTENT_REPLAYED_HEADER, CONTENT_DISPOSITION_HEADER],

@@ -78,7 +78,7 @@ export class BillPaymentSaga {
       case 'unreachable': return this.toCompensating(t, actor, FailureReason.PAYMENT_UNAVAILABLE);
       case 'rejected':
         if (PAYMENT_FAILURES.has(o.code)) return this.toCompensating(t, actor, o.code as FailureReason);
-        this.logger.error(`Bill payment ${t.id}: unexpected ${o.status} ${o.code} from Payment; compensating`);
+        this.logger.error({ message: 'Unexpected Payment response; compensating', transactionId: t.id, requestId, status: o.status, code: o.code });
         return this.toCompensating(t, actor, FailureReason.PAYMENT_UNAVAILABLE);
       default: return this.stay(t, 'pay', o); // timeout / 5xx: stays FUNDS_HELD, the job resolves
     }

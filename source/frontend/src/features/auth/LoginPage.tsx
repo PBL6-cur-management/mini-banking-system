@@ -11,7 +11,6 @@ import { session } from '../../auth/session';
 import { describeError } from '../../shared/errors/error-messages';
 import { Alert } from '../../shared/ui/Alert';
 import { Button } from '../../shared/ui/Button';
-import { Card } from '../../shared/ui/Card';
 import { PasswordField } from '../../shared/ui/PasswordField';
 import { TextField } from '../../shared/ui/TextField';
 import { loginSchema, type LoginForm } from './auth.schemas';
@@ -41,9 +40,9 @@ export function LoginPage() {
   });
 
   return (
-    <Card className="p-8">
-      <h1 className="text-2xl font-semibold text-ink">Đăng nhập</h1>
-      <p className="mb-6 text-sm text-gray-500">Ngân hàng số MiniBank</p>
+    <div className="auth-form">
+      <h1 className="text-[28px] font-bold tracking-tight text-ink">Đăng nhập</h1>
+      <p className="mb-7 mt-2 text-sm text-gray-500">Đăng nhập để tiếp tục với tài khoản MiniBank.</p>
 
       <form onSubmit={handleSubmit((v) => login.mutate(v))} className="space-y-4" noValidate>
         {login.error && (
@@ -79,6 +78,6 @@ export function LoginPage() {
           setValue('password', password, { shouldValidate: true });
         }}
       />
-    </Card>
+    </div>
   );
 }

@@ -7,7 +7,7 @@ export function SourceAccountSelect({ accounts, value, onChange, error }: {
   return (
     <label className="block text-sm font-medium text-ink">
       Từ tài khoản
-      <select className="mt-1 block h-11 w-full rounded-lg border border-gray-300 bg-white px-3 font-normal"
+      <select className="mt-1 block h-12 w-full rounded-lg border border-gray-300 bg-gray-50 px-3 font-normal"
         value={value} onChange={(event) => onChange(event.target.value)}>
         {accounts.map((a) => (
           <option key={a.id} value={a.id}>{a.accountNumber} · khả dụng {formatVnd(a.availableBalance)}</option>

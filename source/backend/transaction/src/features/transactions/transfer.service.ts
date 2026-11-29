@@ -44,7 +44,7 @@ export class TransferService {
       }
       case 'rejected':
         if (!TRANSFER_FAILURES.has(outcome.code)) {
-          this.logger.error(`Transfer ${t.id}: unexpected ${outcome.status} ${outcome.code} from Account; left PENDING`);
+          this.logger.error({ message: 'Unexpected Account response; left PENDING', transactionId: t.id, requestId, status: outcome.status, code: outcome.code });
           return t;
         }
         next = await this.repo.transition(t.id, TxnStatus.PENDING, TxnStatus.FAILED, {
@@ -54,7 +54,7 @@ export class TransferService {
         });
         break;
       default:
-        this.logger.warn(`Transfer ${t.id}: Account ${outcome.kind} (${outcome.cause}); left PENDING for recovery`);
+        this.logger.warn({ message: 'Account call failed; left PENDING for recovery', transactionId: t.id, requestId, outcome: outcome.kind, cause: outcome.cause });
         return t;
     }
     if (!next) return (await this.repo.findById(t.id)) ?? t;

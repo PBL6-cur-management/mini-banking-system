@@ -8,6 +8,8 @@ export const PATHS = {
   beneficiaries: '/beneficiaries',
   account: (id: string) => `/accounts/${id}`,
   transfer: '/transfer',
+  bills: '/bills',
+  reports: '/reports',
   transactions: '/transactions',
   transaction: (id: string) => `/transactions/${id}`,
   transactionResult: (id: string) => `/transactions/${id}/result`,
@@ -21,6 +23,7 @@ export const PATHS = {
     customerPattern: '/staff/customers/:id',
     profile: '/staff/profile',
     transactions: '/staff/transactions',
+    reports: '/staff/reports',
     transaction: (id: string) => `/staff/transactions/${id}`,
   },
 } as const;
