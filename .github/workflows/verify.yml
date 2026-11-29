@@ -35,6 +35,12 @@ jobs:
           --volume "${{ github.workspace }}/source/backend/report/tests:/app/tests:ro"
           report-service node --test /app/tests/reports.test.cjs
 
+      - name: Run transaction transport tests in the production image
+        run: >-
+          docker compose run --rm --no-deps
+          --volume "${{ github.workspace }}/source/backend/transaction/tests:/app/tests:ro"
+          transaction-service node --test /app/tests/internal-http.test.cjs
+
       - name: Verify banking acceptance and fault recovery
         run: python scripts/verify.py --faults
 
