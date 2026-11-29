@@ -35,14 +35,14 @@ export function TransactionDetailPage() {
         <ArrowLeft className="size-4" /> Lịch sử giao dịch
       </Link>
       <PageHeader title="Chi tiết giao dịch" />
-      <Card className="max-w-xl space-y-4">
+      <Card className="form-sheet max-w-2xl space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <MoneyText amount={t.amount} sign="OUT" className="text-3xl font-semibold" />
+          <div><p className="mb-1 text-sm text-gray-500">{t.status === 'COMPLETED' ? 'Số tiền đã thực hiện' : 'Số tiền yêu cầu'}</p><MoneyText amount={t.amount} className="text-xl font-semibold" /></div>
           <Badge tone={TXN_STATUS_TONE[t.status]}>{TXN_STATUS_LABEL[t.status]}</Badge>
         </div>
         {t.status === 'FAILED' && t.failureReason && <Alert tone="error">{FAILURE_REASON_LABEL[t.failureReason]}</Alert>}
         <dl className="space-y-3 text-sm">
-          {rows.map((r) => <div key={r.label}><dt className="text-gray-500">{r.label}</dt><dd className="break-words">{r.value}</dd></div>)}
+          {rows.map((r) => <div key={r.label} className="grid gap-1 border-b border-gray-100 pb-3 sm:grid-cols-[150px_minmax(0,1fr)]"><dt className="text-gray-500">{r.label}</dt><dd className="break-words">{r.value}</dd></div>)}
           <div>
             <dt className="text-gray-500">Mã giao dịch</dt>
             <dd className="flex items-center gap-2 break-all">{t.id}

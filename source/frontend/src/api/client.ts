@@ -50,6 +50,25 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return { status: res.status, data, replayed: res.headers.get(REPLAYED_HEADER) === 'true' };
 }
 
+/** Fetch through the authenticated client so exports can refresh an expired session too. */
+export async function downloadFile(path: string, query: Query, fallbackName: string): Promise<void> {
+  const options = { query };
+  let res = await send(path, options, true);
+  if (res.status === 401 && (await session.refreshOnce())) res = await send(path, options, true);
+  if (!res.ok) throw new ApiRequestError(res.status, await readError(res));
+  const blob = await res.blob();
+  const disposition = res.headers.get('Content-Disposition') ?? '';
+  const filename = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename.replace(/[\\/]/g, '_');
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
 async function readError(res: Response): Promise<ApiErrorBody> {
   try {
     return (await res.json()) as ApiErrorBody;

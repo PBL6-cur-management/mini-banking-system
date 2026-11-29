@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeftRight, Contact, Wallet } from 'lucide-react';
+import { Contact, ChartNoAxesCombined, History, Wallet } from 'lucide-react';
 import { PATHS } from '../../app/paths';
 
 export interface QuickAction {
@@ -9,7 +9,8 @@ export interface QuickAction {
 }
 
 export const QUICK_ACTIONS: QuickAction[] = [
-  { label: 'Chuyển tiền', to: PATHS.transfer, icon: ArrowLeftRight },
   { label: 'Tài khoản', to: PATHS.accounts, icon: Wallet },
   { label: 'Người nhận', to: PATHS.beneficiaries, icon: Contact },
+  { label: 'Lịch sử', to: PATHS.transactions, icon: History },
+  { label: 'Báo cáo', to: PATHS.reports, icon: ChartNoAxesCombined },
 ];
