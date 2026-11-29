@@ -3,7 +3,7 @@ import { ReportsModule } from '../reports/reports.module';
 import { HealthController } from './health.controller';
 
 @Module({
-  imports:[ReportsModule],
+  imports: [ReportsModule],
   controllers: [HealthController],
 })
 export class HealthModule {}

@@ -37,6 +37,8 @@ export class ReportProjection1730000000000 implements MigrationInterface {
     `);
   }
   async down(q: QueryRunner): Promise<void> {
-    await q.query('DROP TABLE daily_summaries,summary_days,activity_records; DROP TYPE summary_state,activity_status,activity_kind;');
+    await q.query(
+      'DROP TABLE daily_summaries,summary_days,activity_records; DROP TYPE summary_state,activity_status,activity_kind;',
+    );
   }
 }

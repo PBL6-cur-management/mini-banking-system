@@ -29,4 +29,3 @@ export function readUserContext(req: Request): UserContext | null {
     return null;
   }
 }
-

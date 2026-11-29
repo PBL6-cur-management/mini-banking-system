@@ -1,7 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsInt, IsPositive, IsString, IsUUID, Length, Max } from 'class-validator';
 
-const trim = ({ value }: { value: unknown }): unknown => typeof value === 'string' ? value.trim() : value;
+const trim = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
 
 export class BillLookupQuery {
   @IsString() @Length(1, 10) billerCode!: string;

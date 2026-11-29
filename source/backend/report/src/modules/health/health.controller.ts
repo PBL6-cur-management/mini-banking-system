@@ -12,7 +12,10 @@ interface HealthReport {
 
 @Controller('health')
 export class HealthController {
-  constructor(private readonly dataSource: DataSource, private readonly recorder:ActivityRecorder) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly recorder: ActivityRecorder,
+  ) {}
 
   @Get()
   async check(@Res({ passthrough: true }) res: Response): Promise<HealthReport> {
@@ -20,10 +23,10 @@ export class HealthController {
       () => 'up',
       () => 'down',
     );
-    const mq:CheckState=this.recorder.isUp()?'up':'down';
+    const mq: CheckState = this.recorder.isUp() ? 'up' : 'down';
     if (db === 'down' || mq === 'down') {
       res.status(HttpStatus.SERVICE_UNAVAILABLE);
     }
-    return { status: db === 'up' && mq === 'up' ? 'ok' : 'error', checks: { db,mq } };
+    return { status: db === 'up' && mq === 'up' ? 'ok' : 'error', checks: { db, mq } };
   }
 }
