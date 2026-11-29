@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --color-brand-50: #e8f4ef;
+  --color-brand-600: #0e6b4f;
+  --color-brand-700: #0b5a42;
+  --color-surface: #f5f7f6;
+  --color-ink: #1b2420;
+  --color-credit: #12805c;
+  --color-debit: #c2362b;
+  --color-warning: #b7791f;
+  --radius-card: 12px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

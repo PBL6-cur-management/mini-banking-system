@@ -8,6 +8,12 @@ x-db: &db
   DB_HOST: postgres
   DB_PORT: 5432
 
+x-jwt: &jwt
+  JWT_SECRET: minibank-dev-jwt-secret-change-me
+
+x-mq: &mq
+  RABBITMQ_URL: amqp://minibank:minibank_pass@rabbitmq:5672
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -38,7 +44,7 @@ services:
   identity-service:
     build: ./source/backend/identity
     environment:
-      <<: *db
+      <<: [*db, *jwt]
       PORT: 3001
       DB_NAME: identity_db
       DB_USER: identity_user
@@ -52,7 +58,7 @@ services:
   account-service:
     build: ./source/backend/account
     environment:
-      <<: *db
+      <<: [*db, *mq]
       PORT: 3002
       DB_NAME: account_db
       DB_USER: account_user
@@ -67,11 +73,13 @@ services:
   transaction-service:
     build: ./source/backend/transaction
     environment:
-      <<: *db
+      <<: [*db, *mq]
       PORT: 3003
       DB_NAME: transaction_db
       DB_USER: transaction_user
       DB_PASSWORD: transaction_pass
+      ACCOUNT_URL: http://account-service:3002
+      PAYMENT_URL: http://payment-service:3004
     healthcheck:
       <<: *node-health
       test: ["CMD", "wget", "-qO-", "http://localhost:3003/health"]
@@ -115,8 +123,14 @@ services:
     ports:
       - "3000:3000"
     environment:
+      <<: *jwt
       PORT: 3000
       CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+      IDENTITY_URL: http://identity-service:3001
+      ACCOUNT_URL: http://account-service:3002
+      TRANSACTION_URL: http://transaction-service:3003
+      PAYMENT_URL: http://payment-service:3004
+      REPORT_URL: http://report-service:3005
     healthcheck:
       <<: *node-health
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]

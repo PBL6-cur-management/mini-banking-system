@@ -1,0 +1,26 @@
+// Every route string lives here; later plans add theirs.
+export const PATHS = {
+  login: '/login',
+  register: '/register',
+  home: '/',
+  profile: '/profile',
+  accounts: '/accounts',
+  beneficiaries: '/beneficiaries',
+  account: (id: string) => `/accounts/${id}`,
+  transfer: '/transfer',
+  transactions: '/transactions',
+  transaction: (id: string) => `/transactions/${id}`,
+  transactionResult: (id: string) => `/transactions/${id}/result`,
+  receipt: (id: string) => `/transactions/${id}/receipt`,
+  staff: {
+    counter: '/staff/counter',
+    account: (id: string) => `/staff/accounts/${id}`,
+    root: '/staff',
+    customers: '/staff/customers',
+    customer: (id: string) => `/staff/customers/${id}`,
+    customerPattern: '/staff/customers/:id',
+    profile: '/staff/profile',
+    transactions: '/staff/transactions',
+    transaction: (id: string) => `/staff/transactions/${id}`,
+  },
+} as const;

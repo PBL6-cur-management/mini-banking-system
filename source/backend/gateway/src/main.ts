@@ -3,16 +3,21 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { HttpErrorFilter } from './common/http-error.filter';
+import { PUBLIC_PREFIX } from './common/public-prefix';
 import { REQUEST_ID_HEADER, requestId } from './common/request-id.middleware';
 import { toValidationError } from './common/validation-error.factory';
 import { config } from './config';
 
-// Downstream services receive the path without this prefix.
-const PUBLIC_PREFIX = 'api';
+const IDEMPOTENT_REPLAYED_HEADER = 'idempotent-replayed';
+const CONTENT_DISPOSITION_HEADER = 'content-disposition';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
-  app.enableCors({ origin: config.corsOrigins, exposedHeaders: [REQUEST_ID_HEADER] });
+  // A body parser would consume the stream before the proxy can forward it.
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  app.enableCors({
+    origin: config.corsOrigins,
+    exposedHeaders: [REQUEST_ID_HEADER, IDEMPOTENT_REPLAYED_HEADER, CONTENT_DISPOSITION_HEADER],
+  });
   app.setGlobalPrefix(PUBLIC_PREFIX);
   app.use(requestId);
   app.useGlobalPipes(

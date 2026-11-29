@@ -2,8 +2,7 @@
   "users": [
     {
       "name": "minibank",
-      "password_hash": "O16T+xRUcX0x1rtAkgHOPyzP9UmrgYg7qiXR1is3FaAdBFCQ",
-      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "password": "minibank_pass",
       "tags": ["administrator"]
     }
   ],

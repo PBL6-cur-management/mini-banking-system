@@ -8,6 +8,7 @@ function required(name: string): string {
 
 export const config = {
   port: Number(required('PORT')),
+  rabbitmqUrl: required('RABBITMQ_URL'),
   db: {
     host: required('DB_HOST'),
     port: Number(required('DB_PORT')),

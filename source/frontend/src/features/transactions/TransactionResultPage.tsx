@@ -1,0 +1,79 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
+import type { TransactionDto } from '../../api/transaction/types';
+import { PATHS } from '../../app/paths';
+import { formatDateTime } from '../../shared/format/date';
+import { isFinalStatus, txnTitle } from '../../shared/labels/transaction-labels';
+import { Badge } from '../../shared/ui/Badge';
+import { Button } from '../../shared/ui/Button';
+import { Card } from '../../shared/ui/Card';
+import { ErrorState } from '../../shared/ui/ErrorState';
+import { Spinner } from '../../shared/ui/Spinner';
+import { ACCOUNTS_QUERY_KEY } from '../accounts/account-queries';
+import { AddBeneficiaryDialog } from '../beneficiaries/AddBeneficiaryDialog';
+import { DASHBOARD_QUERY_KEY } from '../dashboard/DashboardPage';
+import { TransactionStatusHero } from './TransactionStatusHero';
+import { useTransaction } from './transaction-queries';
+
+export function TransactionResultPage() {
+  const { id = '' } = useParams();
+  const replayed = (useLocation().state as { replayed?: boolean } | null)?.replayed === true;
+  const { data: t, isError, error, refetch, pollingGaveUp } = useTransaction(id);
+  const qc = useQueryClient();
+  const final = !!t && isFinalStatus(t.status);
+
+  // A 202 that finishes later changes balances after the confirm's invalidation already ran.
+  useEffect(() => {
+    if (final) {
+      void qc.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
+    }
+  }, [final, qc]);
+
+  if (isError) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!t) return <Spinner />;
+  return (
+    <Card className="mx-auto max-w-md text-center">
+      <TransactionStatusHero transaction={t} pollingGaveUp={pollingGaveUp} />
+      {replayed && <Badge tone="neutral">Đã ghi trước đó</Badge>}
+      <dl className="mt-4 space-y-3 text-left text-sm">
+        <Row label={t.kind === 'TRANSFER' ? 'Người nhận' : 'Hóa đơn'} value={txnTitle(t)} />
+        <Row label="Từ tài khoản" value={t.fromAccountNumber ?? '—'} />
+        <Row label="Thời gian" value={formatDateTime(t.completedAt ?? t.createdAt)} />
+        <div>
+          <dt className="text-gray-500">Mã giao dịch</dt>
+          <dd className="flex items-center gap-2 break-all">{t.id}
+            <Button variant="ghost" className="h-8 shrink-0 whitespace-nowrap px-2 text-xs" onClick={() => void navigator.clipboard?.writeText(t.id)}>Sao chép</Button>
+          </dd>
+        </div>
+      </dl>
+      <ResultActions transaction={t} />
+    </Card>
+  );
+}
+
+function ResultActions({ transaction: t }: { transaction: TransactionDto }) {
+  const [saving, setSaving] = useState(false);
+  const transferDone = t.kind === 'TRANSFER' && t.status === 'COMPLETED';
+  return (
+    <div className="no-print mt-6 flex flex-col gap-2">
+      {t.status === 'COMPLETED' && <LinkButton to={PATHS.receipt(t.id)}>Xem biên lai</LinkButton>}
+      {transferDone && <Button variant="secondary" onClick={() => setSaving(true)}>Lưu người nhận</Button>}
+      {t.kind === 'TRANSFER' && <LinkButton to={PATHS.transfer} secondary>Giao dịch mới</LinkButton>}
+      <LinkButton to={PATHS.home} secondary>Về trang chủ</LinkButton>
+      {transferDone && (
+        <AddBeneficiaryDialog open={saving} onClose={() => setSaving(false)} initialAccountNumber={t.toAccountNumber ?? ''} />
+      )}
+    </div>
+  );
+}
+
+function LinkButton({ to, secondary, children }: { to: string; secondary?: boolean; children: string }) {
+  const tone = secondary ? 'border border-gray-300 bg-white text-ink hover:bg-gray-50' : 'bg-brand-600 text-white hover:bg-brand-700';
+  return <Link to={to} className={`inline-flex h-11 items-center justify-center rounded-lg px-4 font-medium ${tone}`}>{children}</Link>;
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return <div><dt className="text-gray-500">{label}</dt><dd className="break-words">{value}</dd></div>;
+}

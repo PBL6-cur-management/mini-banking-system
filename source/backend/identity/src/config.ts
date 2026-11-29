@@ -8,6 +8,7 @@ function required(name: string): string {
 
 export const config = {
   port: Number(required('PORT')),
+  jwtSecret: required('JWT_SECRET'),
   db: {
     host: required('DB_HOST'),
     port: Number(required('DB_PORT')),

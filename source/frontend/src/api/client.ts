@@ -1,6 +1,11 @@
-import type { ApiErrorBody, GatewayHealth } from './types';
+import { session } from '../auth/session';
+import type { ApiErrorBody } from './types';
 
-const API_BASE = `${import.meta.env.VITE_API_URL}/api`;
+const DEFAULT_API_URL = 'http://localhost:3000';
+export const API_BASE = `${import.meta.env.VITE_API_URL ?? DEFAULT_API_URL}/api`;
+const REPLAYED_HEADER = 'Idempotent-Replayed';
+const REQUEST_ID_HEADER = 'x-request-id';
+const FALLBACK_ERROR_CODE = 'SERVICE_UNAVAILABLE';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -9,14 +14,80 @@ export class ApiRequestError extends Error {
   ) {
     super(body.message);
   }
-}
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, init);
-  if (!res.ok) {
-    throw new ApiRequestError(res.status, (await res.json()) as ApiErrorBody);
+  get code(): string {
+    return this.body.code;
   }
-  return (await res.json()) as T;
 }
 
-export const getHealth = () => request<GatewayHealth>('/health');
+export class NetworkError extends Error {}
+
+type Query = Record<string, string | number | undefined>;
+
+export interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  query?: Query;
+  headers?: Record<string, string>;
+  /** false for login/register/refresh: no token, no refresh-on-401 */
+  auth?: boolean;
+}
+
+export interface ApiResponse<T> {
+  status: number;
+  data: T;
+  replayed: boolean;
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
+  const auth = options.auth ?? true;
+  let res = await send(path, options, auth);
+  if (res.status === 401 && auth && (await session.refreshOnce())) {
+    res = await send(path, options, auth);
+  }
+  if (!res.ok) throw new ApiRequestError(res.status, await readError(res));
+  const data = res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+  return { status: res.status, data, replayed: res.headers.get(REPLAYED_HEADER) === 'true' };
+}
+
+async function readError(res: Response): Promise<ApiErrorBody> {
+  try {
+    return (await res.json()) as ApiErrorBody;
+  } catch {
+    return { code: FALLBACK_ERROR_CODE, message: res.statusText, requestId: res.headers.get(REQUEST_ID_HEADER) };
+  }
+}
+
+function toQueryString(query?: Query): string {
+  if (!query) return '';
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') params.set(key, String(value));
+  }
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+
+async function send(path: string, o: RequestOptions, auth: boolean): Promise<Response> {
+  const headers: Record<string, string> = { ...o.headers };
+  if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+  const token = auth ? session.getAccessToken() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  try {
+    return await fetch(`${API_BASE}${path}${toQueryString(o.query)}`, {
+      method: o.method ?? 'GET',
+      headers,
+      body: o.body === undefined ? undefined : JSON.stringify(o.body),
+    });
+  } catch {
+    throw new NetworkError('Network unreachable');
+  }
+}
+
+export const api = {
+  get: <T>(path: string, query?: Query) => apiRequest<T>(path, { query }).then((r) => r.data),
+  post: <T>(path: string, body?: unknown, o?: RequestOptions) =>
+    apiRequest<T>(path, { ...o, method: 'POST', body }).then((r) => r.data),
+  patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PATCH', body }).then((r) => r.data),
+  delete: (path: string) => apiRequest<void>(path, { method: 'DELETE' }).then(() => undefined),
+};

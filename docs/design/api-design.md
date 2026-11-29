@@ -339,10 +339,12 @@ Cột "Idem" đánh dấu route bắt buộc `Idempotency-Key`. Lỗi 400, 401, 
 | `POST /auth/change-password` | đã đăng nhập | | `ChangePasswordRequest` | 200 `TokenPairDto` | 422 `INVALID_PASSWORD`, 429 `RATE_LIMITED` |
 | `PATCH /users/me` | `CUSTOMER` | | `UpdateProfileRequest` | 200 `UserDto` | |
 | `GET /users?q=&page=&pageSize=` | `STAFF` | | | 200 `Page<UserDto>` | |
+| `GET /users/{id}` | `STAFF` | | | 200 `UserDto` | 404 `NOT_FOUND` |
 | `PATCH /users/{id}/status` | `STAFF` | | `UpdateUserStatusRequest` | 200 `UserDto` | 404 `NOT_FOUND`, 403 `FORBIDDEN` |
 
 - Đăng nhập sai email hoặc mật khẩu đều trả cùng 401 `UNAUTHORIZED`, không cho biết email có tồn tại.
-- `GET /users` chỉ trả người dùng vai trò `CUSTOMER`. `q` khớp đúng email, đúng số điện thoại, hoặc một phần họ tên không phân biệt hoa thường.
+- `GET /users` chỉ trả người dùng vai trò `CUSTOMER`. `q` khớp phần đầu email, phần đầu số điện thoại, hoặc một phần họ tên không phân biệt hoa thường.
+- `GET /users/{id}` chỉ trả người dùng vai trò `CUSTOMER`; id của nhân viên trả 404.
 - `PATCH /users/{id}/status` với người dùng vai trò `STAFF` trả 403 `FORBIDDEN`: nhân viên không vô hiệu hóa được nhân viên.
 - `POST /auth/logout` thu hồi refresh token gửi lên; token không tồn tại hoặc đã thu hồi vẫn trả 204.
 
@@ -352,7 +354,7 @@ Cột "Idem" đánh dấu route bắt buộc `Idempotency-Key`. Lỗi 400, 401, 
 |---|---|---|---|---|---|
 | `POST /accounts` | `CUSTOMER` | | không có body | 201 `AccountDto` | 422 `ACCOUNT_LIMIT_REACHED` |
 | `GET /accounts` | `CUSTOMER` | | | 200 `AccountDto[]` của mình, kể cả `CLOSED` | |
-| `GET /accounts?ownerId=&number=` | `STAFF` | | cần một trong hai tham số | 200 `AccountDto[]` | |
+| `GET /accounts?ownerId=&number=` | `STAFF` | | cần một trong hai tham số; `number` là 1–10 chữ số, khớp phần đầu số tài khoản, tối đa 20 kết quả | 200 `AccountDto[]` | 400 nếu `number` không phải chữ số |
 | `GET /accounts/{id}` | `CUSTOMER`, `STAFF` | | | 200 `AccountDetailDto` | 404 `ACCOUNT_NOT_FOUND` |
 | `GET /accounts/{id}/entries?from=&to=&page=&pageSize=` | `CUSTOMER`, `STAFF` | | `from`, `to` là ngày | 200 `Page<EntryDto>` | 404 `ACCOUNT_NOT_FOUND` |
 | `POST /accounts/{id}/close` | `CUSTOMER` | | | 200 `AccountDto` | 404, 422 `ACCOUNT_NOT_EMPTY`, `ACCOUNT_FROZEN`, `ACCOUNT_CLOSED` |

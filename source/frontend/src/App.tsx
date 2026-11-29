@@ -1,20 +1,15 @@
-import { useEffect, useState } from 'react';
-import { getHealth } from './api/client';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { RouterProvider } from 'react-router';
+import { queryClient } from './app/query-client';
+import { router } from './app/router';
+import { ToastProvider } from './shared/toast/ToastProvider';
 
 export function App() {
-  const [status, setStatus] = useState('...');
-
-  useEffect(() => {
-    getHealth().then(
-      (health) => setStatus(health.status),
-      () => setStatus('unreachable'),
-    );
-  }, []);
-
   return (
-    <main>
-      <h1>MiniBank</h1>
-      <p>API Gateway: {status}</p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </QueryClientProvider>
   );
 }

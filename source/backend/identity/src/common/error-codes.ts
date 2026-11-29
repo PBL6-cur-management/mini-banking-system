@@ -5,6 +5,10 @@ export const ErrorCode = {
   NOT_FOUND: 'NOT_FOUND',
   RATE_LIMITED: 'RATE_LIMITED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
+  SESSION_EXPIRED: 'SESSION_EXPIRED',
+  USER_DISABLED: 'USER_DISABLED',
+  INVALID_PASSWORD: 'INVALID_PASSWORD',
+  ALREADY_EXISTS: 'ALREADY_EXISTS',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

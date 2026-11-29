@@ -9,4 +9,12 @@ function required(name: string): string {
 export const config = {
   port: Number(required('PORT')),
   corsOrigins: required('CORS_ORIGINS').split(','),
+  jwtSecret: required('JWT_SECRET'),
+  upstream: {
+    identity: required('IDENTITY_URL'),
+    account: required('ACCOUNT_URL'),
+    transaction: required('TRANSACTION_URL'),
+    payment: required('PAYMENT_URL'),
+    report: required('REPORT_URL'),
+  },
 } as const;

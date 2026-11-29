@@ -5,6 +5,9 @@ export interface ApiErrorBody {
   requestId: string | null;
 }
 
-export interface GatewayHealth {
-  status: 'ok';
+export interface Page<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
 }

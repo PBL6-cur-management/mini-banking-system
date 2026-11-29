@@ -1,3 +1,4 @@
+import '../common/int8';
 import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
