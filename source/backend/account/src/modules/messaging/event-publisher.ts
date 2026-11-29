@@ -24,12 +24,12 @@ export class EventPublisher implements OnApplicationShutdown {
     }
   }
 
-  publishCash(type: CashOperationType, operation: Omit<CashEventData, 'cashOperationId'> & { id: string }, ownerId: string, requestId: string | null): Promise<void> {
+  publishCash(type: CashOperationType, operation: Omit<CashEventData, 'cashOperationId'> & { id: string }, ownerId: string, requestId: string | null, occurredAt = new Date()): Promise<void> {
     const eventType = type === CashOperationType.DEPOSIT ? EventType.ACCOUNT_DEPOSITED : EventType.ACCOUNT_WITHDRAWN;
     return this.publish<CashEventData>(eventType, ownerId, requestId, {
       cashOperationId: operation.id, accountId: operation.accountId, accountNumber: operation.accountNumber,
       amount: operation.amount, staffId: operation.staffId,
-    });
+    }, occurredAt);
   }
 
   async isUp(): Promise<boolean> {

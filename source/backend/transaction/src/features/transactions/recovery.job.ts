@@ -41,7 +41,7 @@ export class RecoveryJob implements OnApplicationBootstrap, OnApplicationShutdow
           const after = await flow.advance(t, Actor.RECOVERY_JOB, null);
           if (after.status !== t.status) this.logger.log(`Recovered ${t.id}: ${t.status} → ${after.status}`);
         } catch (error) {
-          this.logger.error(`Recovery of ${t.id} failed: ${String(error)}`);
+          this.logger.error({ message: 'Recovery failed', transactionId: t.id, error: String(error) });
         }
       }
     } catch (error) {

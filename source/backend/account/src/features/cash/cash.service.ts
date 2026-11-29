@@ -43,14 +43,21 @@ export class CashService {
         [staffId, key, requestHash, type, account.id, body.amount, body.note ?? null]);
       if (!operation) return { kind: 'replay' as const };
       const [updated] = await queryRows<{ balance: number }>(manager, UPDATE_BY_TYPE[type], [account.id, body.amount]);
-      if (!updated) throw explainDebitFailure(account, type === CashOperationType.DEPOSIT ? 0 : body.amount);
+      if (!updated) {
+        // The conditional UPDATE may have waited for a hold, withdrawal or
+        // freeze. Explain the failure from the committed state, not the
+        // snapshot read before that concurrent operation.
+        const [current] = await queryRows<AccountRow>(manager,
+          `SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE id = $1`, [account.id]);
+        throw explainDebitFailure(current, type === CashOperationType.DEPOSIT ? 0 : body.amount);
+      }
       await manager.query(`INSERT INTO entries (account_id, type, amount, balance_after, reference_id) VALUES ($1, $2, $3, $4, $5)`,
         [account.id, type, body.amount, updated.balance, operation.id]);
       return { kind: 'created' as const, opId: operation.id, account };
     });
     if (outcome.kind === 'replay') return { dto: await this.loadForReplay(staffId, key, requestHash), replayed: true };
     const dto = await this.load(outcome.opId);
-    await this.events.publishCash(type, dto, outcome.account.owner_id, requestId);
+    await this.events.publishCash(type, dto, outcome.account.owner_id, requestId, new Date(dto.createdAt));
     return { dto, replayed: false };
   }
 
