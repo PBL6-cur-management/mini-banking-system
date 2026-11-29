@@ -58,19 +58,18 @@ def monitor(page, errors, console_errors):
     page.on('pageerror', lambda error: errors.append({'url': page.url, 'message': str(error)}))
     page.on('console', lambda message: console_errors.append({'url': page.url, 'message': message.text})
             if message.type == 'error' else None)
-    def record_dashboard(response):
-        if response.url.endswith('/api/dashboard'):
-            NETWORK_RESPONSES.append({'url': response.url, 'status': response.status,
-                                      'recordedAt': datetime.now(timezone.utc).isoformat(),
-                                      'body': response.json()})
-    page.on('response', record_dashboard)
 
 
-def dashboard_populated(page, results):
+def dashboard_populated(page, results, auth):
     recent = page.locator('section').filter(has=page.get_by_role('heading', name='Giao dịch gần đây', exact=True))
     expect(recent.get_by_text('Chưa tải được giao dịch gần đây.', exact=True)).to_have_count(0)
     expect(recent.locator('ul li a').first).to_be_visible()
-    response = next(record for record in reversed(NETWORK_RESPONSES) if record['url'].endswith('/api/dashboard'))
+    # Read the authenticated API explicitly while this dashboard is visible.
+    # Response event callbacks can lose their body when another route navigates.
+    api_response = page.request.get(API + '/dashboard', headers=auth)
+    response = {'url': api_response.url, 'status': api_response.status,
+                'recordedAt': datetime.now(timezone.utc).isoformat(), 'body': api_response.json()}
+    NETWORK_RESPONSES.append(response)
     assert response['status'] == 200 and response['body']['degraded'] == [], response
     assert response['body']['recentTransactions'], 'Seeded customer dashboard must contain real recent transactions'
     results.append({'interaction': 'Seeded dashboard healthy API, no degraded parts and visible real recent transactions', 'status': 'pass'})
@@ -436,7 +435,7 @@ def main():
                 page.set_viewport_size({'width': 1440, 'height': 900})
                 page.goto(BASE + route, wait_until='networkidle')
                 if role == 'customer' and route == '/':
-                    check_workflow(page, 'populated customer dashboard', lambda: dashboard_populated(page, results), results)
+                    check_workflow(page, 'populated customer dashboard', lambda: dashboard_populated(page, results, auth), results)
                 assert page.locator('h1').count() == 1, (route, 'Expected one page title')
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route + ' desktop overflow'
                 capture(page, slug + '-desktop.png')
