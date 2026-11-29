@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T13:54:22.790953+00:00",
+  "title": "Design System: MiniBank",
+  "extensions": {
+    "colorMeta": {
+      "brand-50": {
+        "role": "primary",
+        "displayName": "Periwinkle wash",
+        "tonalRamp": [
+          "oklch(15% 0.0082 276.35)",
+          "oklch(27% 0.0147 276.35)",
+          "oklch(39% 0.0190 276.35)",
+          "oklch(51% 0.0190 276.35)",
+          "oklch(63% 0.0190 276.35)",
+          "oklch(75% 0.0190 276.35)",
+          "oklch(87% 0.0099 276.35)",
+          "oklch(95% 0.0038 276.35)"
+        ]
+      },
+      "brand-600": {
+        "role": "primary",
+        "displayName": "Ultramarine",
+        "tonalRamp": [
+          "oklch(15% 0.0946 268.68)",
+          "oklch(27% 0.1704 268.68)",
+          "oklch(39% 0.2208 268.68)",
+          "oklch(51% 0.2208 268.68)",
+          "oklch(63% 0.2208 268.68)",
+          "oklch(75% 0.2208 268.68)",
+          "oklch(87% 0.1148 268.68)",
+          "oklch(95% 0.0442 268.68)"
+        ]
+      },
+      "brand-700": {
+        "role": "primary",
+        "displayName": "Deep ultramarine",
+        "tonalRamp": [
+          "oklch(15% 0.0797 268.67)",
+          "oklch(27% 0.1435 268.67)",
+          "oklch(39% 0.1860 268.67)",
+          "oklch(51% 0.1860 268.67)",
+          "oklch(63% 0.1860 268.67)",
+          "oklch(75% 0.1860 268.67)",
+          "oklch(87% 0.0967 268.67)",
+          "oklch(95% 0.0372 268.67)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Soft white",
+        "tonalRamp": [
+          "oklch(15% 0.0018 271.37)",
+          "oklch(27% 0.0032 271.37)",
+          "oklch(39% 0.0041 271.37)",
+          "oklch(51% 0.0041 271.37)",
+          "oklch(63% 0.0041 271.37)",
+          "oklch(75% 0.0041 271.37)",
+          "oklch(87% 0.0021 271.37)",
+          "oklch(95% 0.0008 271.37)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.88)",
+          "oklch(27% 0.0000 89.88)",
+          "oklch(39% 0.0000 89.88)",
+          "oklch(51% 0.0000 89.88)",
+          "oklch(63% 0.0000 89.88)",
+          "oklch(75% 0.0000 89.88)",
+          "oklch(87% 0.0000 89.88)",
+          "oklch(95% 0.0000 89.88)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Charcoal blue",
+        "tonalRamp": [
+          "oklch(15% 0.0214 259.07)",
+          "oklch(27% 0.0385 259.07)",
+          "oklch(39% 0.0499 259.07)",
+          "oklch(51% 0.0499 259.07)",
+          "oklch(63% 0.0499 259.07)",
+          "oklch(75% 0.0499 259.07)",
+          "oklch(87% 0.0260 259.07)",
+          "oklch(95% 0.0100 259.07)"
+        ]
+      },
+      "credit": {
+        "role": "secondary",
+        "displayName": "Credit green",
+        "tonalRamp": [
+          "oklch(15% 0.0393 160.68)",
+          "oklch(27% 0.0708 160.68)",
+          "oklch(39% 0.0918 160.68)",
+          "oklch(51% 0.0918 160.68)",
+          "oklch(63% 0.0918 160.68)",
+          "oklch(75% 0.0918 160.68)",
+          "oklch(87% 0.0477 160.68)",
+          "oklch(95% 0.0184 160.68)"
+        ]
+      },
+      "debit": {
+        "role": "secondary",
+        "displayName": "Debit red",
+        "tonalRamp": [
+          "oklch(15% 0.0673 26.79)",
+          "oklch(27% 0.1212 26.79)",
+          "oklch(39% 0.1571 26.79)",
+          "oklch(51% 0.1571 26.79)",
+          "oklch(63% 0.1571 26.79)",
+          "oklch(75% 0.1571 26.79)",
+          "oklch(87% 0.0817 26.79)",
+          "oklch(95% 0.0314 26.79)"
+        ]
+      },
+      "warning": {
+        "role": "secondary",
+        "displayName": "Warning amber",
+        "tonalRamp": [
+          "oklch(15% 0.0428 74.48)",
+          "oklch(27% 0.0771 74.48)",
+          "oklch(39% 0.0999 74.48)",
+          "oklch(51% 0.0999 74.48)",
+          "oklch(63% 0.0999 74.48)",
+          "oklch(75% 0.0999 74.48)",
+          "oklch(87% 0.0519 74.48)",
+          "oklch(95% 0.0200 74.48)"
+        ]
+      },
+      "flow": {
+        "role": "secondary",
+        "displayName": "Airy aqua",
+        "tonalRamp": [
+          "oklch(15% 0.0055 185.10)",
+          "oklch(27% 0.0100 185.10)",
+          "oklch(39% 0.0129 185.10)",
+          "oklch(51% 0.0129 185.10)",
+          "oklch(63% 0.0129 185.10)",
+          "oklch(75% 0.0129 185.10)",
+          "oklch(87% 0.0067 185.10)",
+          "oklch(95% 0.0026 185.10)"
+        ]
+      },
+      "gray-50": {
+        "role": "neutral",
+        "displayName": "gray-50",
+        "tonalRamp": [
+          "#354968",
+          "#4b5d79",
+          "#62718c",
+          "#8292ac",
+          "#bdc9dc",
+          "#e1e7f2",
+          "#eef2fa",
+          "#f7f9fd"
+        ]
+      },
+      "gray-100": {
+        "role": "neutral",
+        "displayName": "gray-100",
+        "tonalRamp": [
+          "#354968",
+          "#4b5d79",
+          "#62718c",
+          "#8292ac",
+          "#bdc9dc",
+          "#e1e7f2",
+          "#eef2fa",
+          "#f7f9fd"
+        ]
+      },
+      "gray-200": {
+        "role": "neutral",
+        "displayName": "gray-200",
+        "tonalRamp": [
+          "#354968",
+          "#4b5d79",
+          "#62718c",
+          "#8292ac",
+          "#bdc9dc",
+          "#e1e7f2",
+          "#eef2fa",
+          "#f7f9fd"
+        ]
+      },
+      "gray-300": {
+        "role": "neutral",
+        "displayName": "gray-300",
+        "tonalRamp": [
+          "#354968",
+          "#4b5d79",
+          "#62718c",
+          "#8292ac",
+          "#bdc9dc",
+          "#e1e7f2",
+          "#eef2fa",
+          "#f7f9fd"
+        ]
+      },
+      "gray-500": {
+        "role": "neutral",
+        "displayName": "gray-500",
+        "tonalRamp": [
+          "#354968",
+          "#4b5d79",
+          "#62718c",
+          "#8292ac",
+          "#bdc9dc",
+          "#e1e7f2",
+          "#eef2fa",
+          "#f7f9fd"
+        ]
+      },
+      "gray-600": {
+        "role": "neutral",
+        "displayName": "gray-600",
+        "tonalRamp": [
+          "#354968",
+          "#4b5d79",
+          "#62718c",
+          "#8292ac",
+          "#bdc9dc",
+          "#e1e7f2",
+          "#eef2fa",
+          "#f7f9fd"
+        ]
+      },
+      "gray-700": {
+        "role": "neutral",
+        "displayName": "gray-700",
+        "tonalRamp": [
+          "#354968",
+          "#4b5d79",
+          "#62718c",
+          "#8292ac",
+          "#bdc9dc",
+          "#e1e7f2",
+          "#eef2fa",
+          "#f7f9fd"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "amount": {
+        "displayName": "Available balance",
+        "purpose": "Primary account balance; not a page heading."
+      },
+      "headline": {
+        "displayName": "Page headline",
+        "purpose": "Compact page identification, smaller on mobile."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dialog",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "Native modal dialog only, from Tailwind shadow-xl."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-feedback",
+        "value": "160ms",
+        "purpose": "Button, link and field transitions; removed for reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Shared primary action from Button.tsx.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Chuy?n ti?n</button>",
+      "css": ".ds-btn-primary{font-family:'Be Vietnam Pro',system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:var(--radius-lg,10px);padding:10px 20px;font-size:14px;font-weight:600;line-height:20px;cursor:pointer;transition:background-color 160ms,color 160ms,border-color 160ms;border:0;background:var(--color-brand-600,#3048d9);color:#fff;}.ds-btn-primary:hover:not(:disabled){background:var(--color-brand-700,#2539ae);}.ds-btn-primary:focus-visible{outline:2px solid var(--color-brand-600,#3048d9);outline-offset:3px;}.ds-btn-primary:active:not(:disabled){filter:brightness(.96)}.ds-btn-primary:disabled{cursor:not-allowed;border:1px solid var(--color-gray-200,#e1e7f2);background:var(--color-gray-100,#eef2fa);color:var(--color-gray-600,#4b5d79)}@media(prefers-reduced-motion:reduce){.ds-btn-primary{transition:none}}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Shared secondary action from Button.tsx.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">H?y</button>",
+      "css": ".ds-btn-secondary{font-family:'Be Vietnam Pro',system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:var(--radius-lg,10px);padding:10px 20px;font-size:14px;font-weight:600;line-height:20px;cursor:pointer;transition:background-color 160ms,color 160ms,border-color 160ms;border:1px solid var(--color-gray-300,#bdc9dc);background:#fff;color:var(--color-ink,#22324b);}.ds-btn-secondary:hover:not(:disabled){background:var(--color-gray-50,#f7f9fd);}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-brand-600,#3048d9);outline-offset:3px;}.ds-btn-secondary:active:not(:disabled){filter:brightness(.96)}.ds-btn-secondary:disabled{cursor:not-allowed;border:1px solid var(--color-gray-200,#e1e7f2);background:var(--color-gray-100,#eef2fa);color:var(--color-gray-600,#4b5d79)}@media(prefers-reduced-motion:reduce){.ds-btn-secondary{transition:none}}"
+    },
+    {
+      "name": "Danger button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Shared danger action from Button.tsx.",
+      "html": "<button type=\"button\" class=\"ds-btn-danger\">Kh?a t?i kho?n</button>",
+      "css": ".ds-btn-danger{font-family:'Be Vietnam Pro',system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:var(--radius-lg,10px);padding:10px 20px;font-size:14px;font-weight:600;line-height:20px;cursor:pointer;transition:background-color 160ms,color 160ms,border-color 160ms;border:0;background:var(--color-debit,#ac342f);color:#fff;}.ds-btn-danger:hover:not(:disabled){opacity:.9;}.ds-btn-danger:focus-visible{outline:2px solid var(--color-brand-600,#3048d9);outline-offset:3px;}.ds-btn-danger:active:not(:disabled){filter:brightness(.96)}.ds-btn-danger:disabled{cursor:not-allowed;border:1px solid var(--color-gray-200,#e1e7f2);background:var(--color-gray-100,#eef2fa);color:var(--color-gray-600,#4b5d79)}@media(prefers-reduced-motion:reduce){.ds-btn-danger{transition:none}}"
+    },
+    {
+      "name": "Ghost button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Shared ghost action from Button.tsx.",
+      "html": "<button type=\"button\" class=\"ds-btn-ghost\">Xem chi ti?t</button>",
+      "css": ".ds-btn-ghost{font-family:'Be Vietnam Pro',system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:var(--radius-lg,10px);padding:10px 20px;font-size:14px;font-weight:600;line-height:20px;cursor:pointer;transition:background-color 160ms,color 160ms,border-color 160ms;border:0;background:transparent;color:var(--color-brand-600,#3048d9);}.ds-btn-ghost:hover:not(:disabled){background:var(--color-brand-50,#eef1ff);}.ds-btn-ghost:focus-visible{outline:2px solid var(--color-brand-600,#3048d9);outline-offset:3px;}.ds-btn-ghost:active:not(:disabled){filter:brightness(.96)}.ds-btn-ghost:disabled{cursor:not-allowed;border:1px solid var(--color-gray-200,#e1e7f2);background:var(--color-gray-100,#eef2fa);color:var(--color-gray-600,#4b5d79)}@media(prefers-reduced-motion:reduce){.ds-btn-ghost{transition:none}}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Visible label, pale editable fill and brand focus from TextField.tsx.",
+      "html": "<label class=\"ds-field-label\" for=\"ds-account\">S? t?i kho?n</label><input class=\"ds-field\" id=\"ds-account\" placeholder=\"Nh?p s? t?i kho?n\">",
+      "css": ".ds-field-label{font-family:'Be Vietnam Pro',system-ui,sans-serif;display:block;margin-bottom:4px;font-size:14px;font-weight:500;color:var(--color-ink,#22324b)}.ds-field{font-family:'Be Vietnam Pro',system-ui,sans-serif;box-sizing:border-box;width:100%;height:48px;padding:0 14px;border:1px solid var(--color-gray-300,#bdc9dc);border-radius:var(--radius-lg,10px);background:var(--color-gray-50,#f7f9fd);color:var(--color-ink,#22324b);font-size:14px;transition:background-color 160ms,border-color 160ms}.ds-field::placeholder{color:var(--color-gray-500,#62718c);opacity:1}.ds-field:focus{outline:none;border-color:var(--color-brand-600,#3048d9);background:#fff;box-shadow:0 0 0 1px var(--color-brand-600,#3048d9)}.ds-field:disabled{background:var(--color-gray-100,#eef2fa);color:var(--color-gray-500,#62718c);cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-field{transition:none}}"
+    },
+    {
+      "name": "Navigation link",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Selected light-rail navigation with inline functional SVG.",
+      "html": "<a class=\"ds-nav\" href=\"#accounts\" aria-current=\"page\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"M2 10h20\"/></svg>T?i kho?n</a>",
+      "css": ".ds-nav{font-family:'Be Vietnam Pro',system-ui,sans-serif;display:flex;align-items:center;gap:14px;min-height:46px;padding:12px 14px;box-sizing:border-box;border-radius:10px;color:var(--color-gray-600,#4b5d79);text-decoration:none;font-size:14px;font-weight:500;transition:color 160ms}.ds-nav:hover{background:var(--color-brand-50,#eef1ff);color:var(--color-ink,#22324b)}.ds-nav[aria-current=page]{background:var(--color-brand-50,#eef1ff);color:var(--color-brand-700,#2539ae)}.ds-nav:focus-visible{outline:2px solid var(--color-brand-600,#3048d9);outline-offset:3px;}@media(prefers-reduced-motion:reduce){.ds-nav{transition:none}}"
+    },
+    {
+      "name": "Neutral status badge",
+      "kind": "chip",
+      "refersTo": "badge-neutral",
+      "description": "Noninteractive written status from Badge.tsx.",
+      "html": "<span class=\"ds-badge\">?? ??ng</span>",
+      "css": ".ds-badge{font-family:'Be Vietnam Pro',system-ui,sans-serif;display:inline-flex;align-items:center;border-radius:4px;padding:4px 8px;font-size:12px;line-height:16px;font-weight:500;background:var(--color-gray-100,#eef2fa);color:var(--color-gray-700,#354968)}"
+    },
+    {
+      "name": "Workspace section",
+      "kind": "card",
+      "refersTo": "workspace-section",
+      "description": "Flat white content surface from Card.tsx and styles.css.",
+      "html": "<section class=\"ds-section\"><h2 class=\"ds-section-title\">Chi ti?t t?i kho?n</h2><p class=\"ds-section-body\">S? ti?n v? tr?ng th?i ???c hi?n th? c?ng th?ng tin t?i kho?n.</p></section>",
+      "css": ".ds-section{font-family:'Be Vietnam Pro',system-ui,sans-serif;padding:24px;border:0;border-radius:14px;background:#fff;color:var(--color-ink,#22324b)}.ds-section-title{margin:0 0 12px;font-size:18px;font-weight:600;line-height:1.35}.ds-section-body{margin:0;font-size:14px;line-height:1.6}@media(max-width:767px){.ds-section{padding:20px}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Money and its next useful action",
+    "overview": "MiniBank is a bright, friendly Vietnamese banking workspace. Soft white surfaces, charcoal-blue text and measured ultramarine accents keep financial information readable. Its personality comes from precise type, compact controls and gentle corners rather than decoration.\n\nThe user rejected a dark navy rail and an oversized solid-blue balance block. The implemented system uses a light navigation rail and small tinted financial surfaces. MB Bank informed the desired friendliness and task clarity; MiniBank retains its own name and the actual capabilities of this educational simulator.",
+    "keyCharacteristics": [
+      "Light surfaces and restrained tonal separation.",
+      "Vietnamese typography with clear amount and status hierarchy.",
+      "Functional icons, compact actions and explicit financial outcomes.",
+      "Responsive registers, forms and accessible native confirmations."
+    ],
+    "rules": [
+      {
+        "name": "The Financial Meaning Rule",
+        "body": "Failed and pending amounts remain neutral attempted amounts. Directional credit/debit treatment belongs to completed transactions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable State Rule",
+        "body": "State, amount and financial identity retain separate hierarchy; a colored amount never substitutes for a written outcome.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do preserve the light canvas, white navigation and measured ultramarine action hierarchy.",
+      "Do pair every financial status with words and show attempted amounts neutrally until completion.",
+      "Do preserve visible labels, keyboard focus, reduced motion and space for mobile navigation.",
+      "Do use functional SVG icons from the existing Lucide system and real identity initials."
+    ],
+    "donts": [
+      "Don't restore the rejected dark rail or oversized solid-blue balance block.",
+      "Don't invent payment cards, QR actions, promotions, certifications or financial data.",
+      "Don't apply dialog shadows or dashboard pill silhouettes to every content container and button."
+    ]
+  }
+}
