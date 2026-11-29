@@ -39,7 +39,9 @@ Không chạy kiểm thử chịu lỗi đồng thời với thao tác demo ho�
 
 Kiểm tra tự động bằng `scripts/browser_check.py`, kết hợp review ảnh desktop/mobile theo hướng thiết kế đang áp dụng. Ảnh và báo cáo JSON cục bộ được lưu trong `.impeccable/review/`; không dùng ảnh của hướng thiết kế cũ để chứng nhận bản mới.
 
-Build frontend cuối cùng qua TypeScript và Vite, asset `index-zzMzWMMH.js`; detector Impeccable trả `[]`. Vite còn cảnh báo bundle JavaScript lớn hơn 500 kB và annotation của dependency Zod; build vẫn thành công. Lượt chụp và kiểm tra UI cho đúng asset này đang chạy khi ghi tài liệu; kết quả cũ không được dùng để xác nhận bản cuối. CI và review ảnh cuối phải hoàn tất trước merge.
+Build frontend cuối cùng qua TypeScript và Vite, asset local `index-zzMzWMMH.js`; detector Impeccable trả `[]`. Vite còn cảnh báo bundle JavaScript lớn hơn 500 kB và annotation của dependency Zod; build vẫn thành công. Docker build từ source cuối phục vụ `index-CRN2cJXd.js`, SHA-256 `5091cbf09bb2eecb508e11d22038e009703a2fbc5b64ced75bcd6b06bf966f0b`.
+
+Browser QA trên bản Docker qua 20 route và 53 ảnh ở 1440/1280/390/320px: không lỗi JavaScript/console, tràn ngang hoặc request ghi nghiệp vụ. Dashboard có giao dịch thật và API không degraded; đã xem ảnh dashboard desktop/mobile. Manifest và hash nằm trong `.impeccable/review/browser-check.json`. Bước lấy bằng chứng dashboard đọc API có xác thực trước khi chuyển trang để tránh lỗi response body của Playwright. CI được theo dõi trên PR trước merge.
 
 Hệ thống thị giác được ghi từ source trong `DESIGN.md` và `.impeccable/design.json`; đây không phải chứng nhận accessibility toàn diện.
 
