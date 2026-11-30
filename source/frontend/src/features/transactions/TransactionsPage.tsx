@@ -7,9 +7,10 @@ import { PageHeader } from '../../shared/ui/PageHeader';
 import { Pagination } from '../../shared/ui/Pagination';
 import { StatementFilter } from '../accounts/StatementFilter';
 import { readRange, toParams, withPage } from '../accounts/statement-range';
+import { isFinalStatus } from '../../shared/labels/transaction-labels';
 import { TransactionFilters } from './TransactionFilters';
 import { TransactionList } from './TransactionList';
-import { TRANSACTIONS_QUERY_KEY } from './transaction-queries';
+import { TXN_POLL_INTERVAL_MS, TRANSACTIONS_QUERY_KEY } from './transaction-queries';
 
 const FILTER_PARAMS = ['kind', 'status'] as const;
 const DEFAULT_PAGE_SIZE = 20;
@@ -28,6 +29,12 @@ export function TransactionsPage() {
     queryKey: [...TRANSACTIONS_QUERY_KEY, query],
     queryFn: () => transactionApi.list(query),
     placeholderData: keepPreviousData,
+    refetchInterval: (q) => (
+      (query.status && !isFinalStatus(query.status))
+      || q.state.data?.items.some((transaction) => !isFinalStatus(transaction.status))
+    ) ? TXN_POLL_INTERVAL_MS : false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   // A range change keeps the chips and drops the page (toParams omits it).
