@@ -1,5 +1,16 @@
 # Kiểm chứng MiniBank
 
+## Cập nhật A1–A3 và B1 — 30/11/2026
+
+Kiểm tra trên macOS, Node 22 và Docker Compose. Mỗi task được sub-agent review riêng, sửa các finding rồi mới commit trước task tiếp theo.
+
+- Frontend: 37 test Vitest đạt; typecheck và build đạt. Kiểm thử bao phủ polling sau 120 giây, mất mạng/kết nối lại, bộ lọc các trạng thái đang xử lý, danh bạ đã lưu/lỗi/trùng do tab khác, journal phục hồi cho chuyển tiền/hóa đơn/nạp/rút, chặn nội dung hoặc khóa mới khi còn yêu cầu chưa rõ kết quả, gửi đồng thời, cách ly người dùng và phiếu quầy cũ không che yêu cầu mới.
+- `python3 scripts/verify.py` đạt trên fixture riêng `410882dd2d`: đồng thời, idempotency, phân quyền, Saga, báo cáo và đối chiếu tiền. Lượt này không bật `--faults` hoặc `--performance`.
+- Trình duyệt: kiểm tra bộ lọc trạng thái và URL, bố cục desktop/mobile; lưu người nhận từ giao dịch thành công rồi xác nhận trạng thái “Đã lưu người nhận”.
+- B1 thực tế: tạm dừng Gateway, gửi yêu cầu mô phỏng 1.000đ giữa hai tài khoản thuộc fixture, đóng xác nhận; khởi động Gateway, tải lại trang, xác nhận banner còn đúng yêu cầu; tiếp tục thành công. Database có đúng một giao dịch mang nội dung `QA B1 reload recovery` và hai entry DEBIT/CREDIT, mỗi entry 1.000đ. Script reconcile sau đó đạt. Không dùng giao dịch seed cho phép thử này.
+- Không thay đổi API hoặc schema backend. Phục hồi dùng sessionStorage theo người dùng và tab; không bảo đảm giữ bản lưu sau đóng tab hoặc xóa dữ liệu trình duyệt. Backend vẫn quyết định phân quyền, số dư và idempotency.
+- Impeccable chưa được cài trên máy này nên chưa chạy detector. Cảnh báo build về annotation Zod và bundle trên 500 kB vẫn còn; không phải lỗi build. Các kiểm tra trên không thay thế đánh giá accessibility toàn diện.
+
 Kiểm tra ngày 29/11/2026 trên Windows, Docker Desktop Linux containers. Bộ kiểm thử lặp lại tạo người dùng, tài khoản và hóa đơn riêng, không dùng hết hóa đơn seed. Database đang chạy có thêm lịch sử thử nghiệm; số dư hiện tại được giữ theo các nghiệp vụ đã ghi, không xóa hoặc đặt lại bằng SQL.
 
 ## Backend và triển khai

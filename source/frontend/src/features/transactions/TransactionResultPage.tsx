@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import type { TransactionDto } from '../../api/transaction/types';
 import { PATHS } from '../../app/paths';
@@ -11,17 +11,19 @@ import { Card } from '../../shared/ui/Card';
 import { ErrorState } from '../../shared/ui/ErrorState';
 import { Spinner } from '../../shared/ui/Spinner';
 import { ACCOUNTS_QUERY_KEY } from '../accounts/account-queries';
-import { AddBeneficiaryDialog } from '../beneficiaries/AddBeneficiaryDialog';
+import { SaveRecipientAction } from './SaveRecipientAction';
 import { DASHBOARD_QUERY_KEY } from '../dashboard/DashboardPage';
 import { TransactionStatusHero } from './TransactionStatusHero';
 import { useTransaction } from './transaction-queries';
+import { TransactionTracking } from './TransactionTracking';
 import { BILLS_QUERY_KEY, SAVED_BILLS_QUERY_KEY } from '../payments/payment-queries';
 import { REPORTS_QUERY_KEY } from '../reports/report-utils';
 
 export function TransactionResultPage() {
   const { id = '' } = useParams();
   const replayed = (useLocation().state as { replayed?: boolean } | null)?.replayed === true;
-  const { data: t, isError, error, refetch, pollingGaveUp } = useTransaction(id);
+  const tracking = useTransaction(id);
+  const { data: t, isError, error, refetch } = tracking;
   const qc = useQueryClient();
   const final = !!t && isFinalStatus(t.status);
 
@@ -36,11 +38,12 @@ export function TransactionResultPage() {
     }
   }, [final, qc]);
 
-  if (isError) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (isError && !t) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!t) return <Spinner />;
   return (
     <Card className="form-sheet max-w-xl">
-      <TransactionStatusHero transaction={t} pollingGaveUp={pollingGaveUp} />
+      <TransactionStatusHero transaction={t} />
+      <TransactionTracking transaction={t} query={tracking} />
       {replayed && <Badge tone="neutral">Đã ghi trước đó</Badge>}
       <dl className="mt-4 space-y-3 text-left text-sm">
         <Row label={t.kind === 'TRANSFER' ? 'Người nhận' : 'Hóa đơn'} value={txnTitle(t)} />
@@ -59,18 +62,14 @@ export function TransactionResultPage() {
 }
 
 function ResultActions({ transaction: t }: { transaction: TransactionDto }) {
-  const [saving, setSaving] = useState(false);
   const transferDone = t.kind === 'TRANSFER' && t.status === 'COMPLETED';
   return (
     <div className="no-print mt-6 flex flex-wrap gap-2 border-t border-gray-200 pt-5">
       {t.status === 'COMPLETED' && <LinkButton to={PATHS.receipt(t.id)}>Xem biên lai</LinkButton>}
-      {transferDone && <Button variant="secondary" onClick={() => setSaving(true)}>Lưu người nhận</Button>}
+      {transferDone && t.toAccountNumber && <SaveRecipientAction accountNumber={t.toAccountNumber} />}
       {t.kind === 'TRANSFER' && <LinkButton to={PATHS.transfer} secondary>Giao dịch mới</LinkButton>}
       {t.kind === 'BILL_PAYMENT' && <LinkButton to={PATHS.bills} secondary>Thanh toán hóa đơn khác</LinkButton>}
       <LinkButton to={PATHS.home} secondary>Về trang chủ</LinkButton>
-      {transferDone && (
-        <AddBeneficiaryDialog open={saving} onClose={() => setSaving(false)} initialAccountNumber={t.toAccountNumber ?? ''} />
-      )}
     </div>
   );
 }
