@@ -27,42 +27,37 @@ export class AuthService {
   ) {}
 
   async register(req: RegisterRequest): Promise<UserDto> {
+    const passwordHash = await hash(req.password, BCRYPT_COST);
+
     try {
       const user = await this.users.save(
         this.users.create({
           email: req.email,
-          passwordHash: await hash(req.password, BCRYPT_COST),
+          passwordHash,
           fullName: req.fullName,
           phone: req.phone,
         }),
       );
       return toUserDto(user);
     } catch (error) {
-      if (isUniqueViolation(error, EMAIL_UNIQUE_CONSTRAINT)) {
-        throw new ApiError(HttpStatus.CONFLICT, { code: ErrorCode.ALREADY_EXISTS, message: 'Email already registered' });
-      }
-      throw error;
+      this.throwRegistrationError(error);
     }
   }
 
   async login(req: LoginRequest): Promise<TokenPairDto> {
     const user = await this.users.findOneBy({ email: req.email });
     const passwordOk = await compare(req.password, user?.passwordHash ?? DUMMY_HASH);
-    if (!user || !passwordOk) {
-      throw new ApiError(HttpStatus.UNAUTHORIZED, { code: ErrorCode.UNAUTHORIZED, message: 'Invalid email or password' });
-    }
-    assertActive(user);
-    return this.tokens.issuePair(user);
+    if (!user || !passwordOk) this.throwInvalidCredentials();
+
+    return this.issueActiveSession(user);
   }
 
   async refresh(req: RefreshRequest): Promise<TokenPairDto> {
     const userId = await this.tokens.consume(req.refreshToken);
     const user = userId ? await this.users.findOneBy({ id: userId }) : null;
-    if (!user) {
-      throw new ApiError(HttpStatus.UNAUTHORIZED, { code: ErrorCode.SESSION_EXPIRED, message: 'Session expired' });
-    }
-    assertActive(user);
-    return this.tokens.issuePair(user);
+    if (!user) this.throwSessionExpired();
+
+    return this.issueActiveSession(user);
   }
 
   logout(userId: string, req: RefreshRequest): Promise<void> {
@@ -71,15 +66,53 @@ export class AuthService {
 
   async me(userId: string): Promise<UserDto> {
     const user = await this.users.findOneBy({ id: userId });
-    if (!user) {
-      throw new ApiError(HttpStatus.NOT_FOUND, { code: ErrorCode.NOT_FOUND, message: 'User not found' });
-    }
+    if (!user) this.throwUserNotFound();
+
     return toUserDto(user);
   }
-}
 
-function assertActive(user: User): void {
-  if (user.status === UserStatus.DISABLED) {
-    throw new ApiError(HttpStatus.FORBIDDEN, { code: ErrorCode.USER_DISABLED, message: 'User is disabled' });
+  private async issueActiveSession(user: User): Promise<TokenPairDto> {
+    this.throwIfDisabled(user);
+    return this.tokens.issuePair(user);
+  }
+
+  private throwIfDisabled(user: User): void {
+    if (user.status === UserStatus.DISABLED) {
+      throw new ApiError(HttpStatus.FORBIDDEN, {
+        code: ErrorCode.USER_DISABLED,
+        message: 'User is disabled',
+      });
+    }
+  }
+
+  private throwInvalidCredentials(): never {
+    throw new ApiError(HttpStatus.UNAUTHORIZED, {
+      code: ErrorCode.UNAUTHORIZED,
+      message: 'Invalid email or password',
+    });
+  }
+
+  private throwSessionExpired(): never {
+    throw new ApiError(HttpStatus.UNAUTHORIZED, {
+      code: ErrorCode.SESSION_EXPIRED,
+      message: 'Session expired',
+    });
+  }
+
+  private throwUserNotFound(): never {
+    throw new ApiError(HttpStatus.NOT_FOUND, {
+      code: ErrorCode.NOT_FOUND,
+      message: 'User not found',
+    });
+  }
+
+  private throwRegistrationError(error: unknown): never {
+    if (isUniqueViolation(error, EMAIL_UNIQUE_CONSTRAINT)) {
+      throw new ApiError(HttpStatus.CONFLICT, {
+        code: ErrorCode.ALREADY_EXISTS,
+        message: 'Email already registered',
+      });
+    }
+    throw error;
   }
 }
