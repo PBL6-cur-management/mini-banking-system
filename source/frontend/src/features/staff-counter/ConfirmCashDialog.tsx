@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { accountApi } from '../../api/account/endpoints';
+import { submitOperation } from '../operation-recovery/operation-service';
 import type { AccountDto, CashOperationDto, CashOperationRequest, CashOperationType } from '../../api/account/types';
 import { ApiRequestError, NetworkError } from '../../api/client';
 import { describeError } from '../../shared/errors/error-messages';
@@ -22,7 +22,7 @@ export function ConfirmCashDialog({ type, request, account, onDone, onCancel }: 
   const [key] = useState(newIdempotencyKey);
   const client = useQueryClient();
   const send = useMutation({ retry: false,
-    mutationFn: () => type === 'DEPOSIT' ? accountApi.deposit(request, key) : accountApi.withdraw(request, key),
+    mutationFn: () => submitOperation({ kind: type, body: request }, key),
     onSuccess: async ({ data, replayed }) => {
       await Promise.all([client.invalidateQueries({ queryKey: accountQueryKey(account.id) }), client.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY })]);
       onDone({ op: data, replayed });
@@ -35,7 +35,7 @@ export function ConfirmCashDialog({ type, request, account, onDone, onCancel }: 
       {request.note && <p>{request.note}</p>}
       {send.error instanceof NetworkError ? <Alert tone="error">Mất kết nối. Bấm Thử lại — giao dịch sẽ không bị ghi hai lần.</Alert>
         : send.isError && <Alert tone="error">{describeError(send.error)}</Alert>}
-      <Alert tone="warning">Đóng hộp thoại sẽ tạo giao dịch mới. Nếu chưa rõ kết quả, hãy bấm Thử lại hoặc kiểm tra lại số dư trước khi tạo giao dịch khác.</Alert>
+      <Alert tone="warning">Nếu mất kết nối, yêu cầu đã xác nhận vẫn được lưu trong tab này. Đóng hộp thoại để tiếp tục yêu cầu cũ ở phần kiểm tra kết quả; không tạo lại giao dịch.</Alert>
       <div className="flex justify-end gap-2"><Button variant="secondary" disabled={send.isPending} onClick={onCancel}>Hủy</Button>
         <Button loading={send.isPending} disabled={send.isError && !retryable} onClick={() => send.mutate()}>{send.isError ? 'Thử lại' : 'Xác nhận'}</Button></div>
     </div></Modal>;
