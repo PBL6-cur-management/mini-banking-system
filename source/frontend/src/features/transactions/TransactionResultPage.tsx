@@ -15,13 +15,15 @@ import { AddBeneficiaryDialog } from '../beneficiaries/AddBeneficiaryDialog';
 import { DASHBOARD_QUERY_KEY } from '../dashboard/DashboardPage';
 import { TransactionStatusHero } from './TransactionStatusHero';
 import { useTransaction } from './transaction-queries';
+import { TransactionTracking } from './TransactionTracking';
 import { BILLS_QUERY_KEY, SAVED_BILLS_QUERY_KEY } from '../payments/payment-queries';
 import { REPORTS_QUERY_KEY } from '../reports/report-utils';
 
 export function TransactionResultPage() {
   const { id = '' } = useParams();
   const replayed = (useLocation().state as { replayed?: boolean } | null)?.replayed === true;
-  const { data: t, isError, error, refetch, pollingGaveUp } = useTransaction(id);
+  const tracking = useTransaction(id);
+  const { data: t, isError, error, refetch } = tracking;
   const qc = useQueryClient();
   const final = !!t && isFinalStatus(t.status);
 
@@ -36,11 +38,12 @@ export function TransactionResultPage() {
     }
   }, [final, qc]);
 
-  if (isError) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (isError && !t) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!t) return <Spinner />;
   return (
     <Card className="form-sheet max-w-xl">
-      <TransactionStatusHero transaction={t} pollingGaveUp={pollingGaveUp} />
+      <TransactionStatusHero transaction={t} />
+      <TransactionTracking transaction={t} query={tracking} />
       {replayed && <Badge tone="neutral">Đã ghi trước đó</Badge>}
       <dl className="mt-4 space-y-3 text-left text-sm">
         <Row label={t.kind === 'TRANSFER' ? 'Người nhận' : 'Hóa đơn'} value={txnTitle(t)} />
