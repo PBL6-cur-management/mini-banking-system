@@ -12,11 +12,13 @@ import { MoneyText } from '../../shared/ui/MoneyText';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { Spinner } from '../../shared/ui/Spinner';
 import { useTransaction } from './transaction-queries';
+import { TransactionTracking } from './TransactionTracking';
 
 export function TransactionDetailPage() {
   const { id = '' } = useParams();
-  const { data: t, isError, error, refetch } = useTransaction(id);
-  if (isError) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  const tracking = useTransaction(id);
+  const { data: t, isError, error, refetch } = tracking;
+  if (isError && !t) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!t) return <Spinner />;
   const recipient = t.kind === 'TRANSFER'
     ? [{ label: 'Đến', value: `${t.toMaskedName ?? ''} · ${t.toAccountNumber ?? ''}` }]
@@ -36,6 +38,7 @@ export function TransactionDetailPage() {
       </Link>
       <PageHeader title="Chi tiết giao dịch" />
       <Card className="form-sheet max-w-2xl space-y-5">
+        <TransactionTracking transaction={t} query={tracking} />
         <div className="flex items-center justify-between gap-3">
           <div><p className="mb-1 text-sm text-gray-500">{t.status === 'COMPLETED' ? 'Số tiền đã thực hiện' : 'Số tiền yêu cầu'}</p><MoneyText amount={t.amount} className="text-xl font-semibold" /></div>
           <Badge tone={TXN_STATUS_TONE[t.status]}>{TXN_STATUS_LABEL[t.status]}</Badge>
