@@ -17,13 +17,13 @@ export class UsersService {
 
   async search(query: ListUsersQuery): Promise<Page<UserDto>> {
     const qb = this.users.createQueryBuilder('u').where('u.role = :role', { role: Role.CUSTOMER });
-    if (query.q) {
-      const q = query.q;
+    const searchTerm = query.q?.trim();
+    if (searchTerm) {
       qb.andWhere(
         new Brackets((w) => {
-          w.where(`u.email LIKE :emailPrefix ESCAPE '\\'`, { emailPrefix: `${escapeLike(q.toLowerCase())}%` })
-            .orWhere(`u.phone LIKE :phonePrefix ESCAPE '\\'`, { phonePrefix: `${escapeLike(q)}%` })
-            .orWhere(`u.fullName ILIKE :pattern ESCAPE '\\'`, { pattern: `%${escapeLike(q)}%` });
+          w.where(`u.email LIKE :emailPrefix ESCAPE '\\'`, { emailPrefix: `${escapeLike(searchTerm.toLowerCase())}%` })
+            .orWhere(`u.phone LIKE :phonePrefix ESCAPE '\\'`, { phonePrefix: `${escapeLike(searchTerm)}%` })
+            .orWhere(`u.fullName ILIKE :pattern ESCAPE '\\'`, { pattern: `%${escapeLike(searchTerm)}%` });
         }),
       );
     }
@@ -40,8 +40,11 @@ export class UsersService {
   async setStatus(id: string, status: UserStatus): Promise<UserDto> {
     const user = await this.users.findOneBy({ id });
     if (!user) throw notFound();
-    if (user.role === Role.STAFF) {
-      throw new ApiError(HttpStatus.FORBIDDEN, { code: ErrorCode.FORBIDDEN, message: 'Staff accounts cannot be disabled' });
+    if (user.role !== Role.CUSTOMER) {
+      throw new ApiError(HttpStatus.FORBIDDEN, {
+        code: ErrorCode.FORBIDDEN,
+        message: 'Only customer accounts can have status changed',
+      });
     }
     if (user.status === status) return toUserDto(user);
     await this.users.update(id, { status });
