@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useLogout } from '../../auth/useLogout';
 import { useSession } from '../../auth/useSession';
 import { Modal } from '../../shared/ui/Modal';
+import { OperationRecovery } from '../../features/operation-recovery/OperationRecovery';
 import type { NavItem } from '../nav';
 
 export function AppShell({ nav, profilePath, brandLabel, dark }: {
@@ -28,7 +29,7 @@ export function AppShell({ nav, profilePath, brandLabel, dark }: {
         <div className="min-w-0"><Link to={nav[0].to} className="text-xl font-bold tracking-tight text-brand-600 md:hidden">MiniBank</Link><span className="hidden truncate text-sm font-medium text-gray-600 md:block">{active?.label ?? brandLabel}</span></div>
         <Link to={profilePath} className="flex min-w-0 items-center gap-3 rounded-lg py-2 text-sm font-medium hover:text-brand-600" aria-label={`Hồ sơ của ${user?.fullName ?? ''}`}><span className="max-w-36 truncate sm:max-w-60">{user?.fullName}</span><span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 font-semibold text-brand-700">{user?.fullName.trim().charAt(0)}</span></Link>
       </header>
-      <main id="main-content" tabIndex={-1} className="main-workspace min-w-0 flex-1 outline-none"><Outlet /></main>
+      <main id="main-content" tabIndex={-1} className="main-workspace min-w-0 flex-1 outline-none"><OperationRecovery /><Outlet /></main>
       <footer className="no-print hidden border-t border-gray-200 px-10 py-4 text-xs text-gray-500 md:block">MiniBank · Môi trường mô phỏng phục vụ học tập</footer>
       <nav aria-label="Điều hướng nhanh" className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-gray-200 bg-white px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
         {nav.slice(0, 3).map((item) => <NavLink key={item.to} to={item.to} end={item.to === '/'} className="mobile-nav-item"><item.icon aria-hidden="true" className="size-5" />{item.label}</NavLink>)}

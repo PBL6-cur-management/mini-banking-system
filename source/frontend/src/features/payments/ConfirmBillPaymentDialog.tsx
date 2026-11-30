@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { AccountDto } from '../../api/account/types';
 import type { BillDto, BillLookupDto } from '../../api/payment/types';
-import { transactionApi } from '../../api/transaction/endpoints';
+import { submitOperation } from '../operation-recovery/operation-service';
 import { TXN_MAX_AMOUNT, TXN_MIN_AMOUNT } from '../../api/transaction/limits';
 import { PATHS } from '../../app/paths';
 import { describeError } from '../../shared/errors/error-messages';
@@ -25,7 +25,7 @@ export function ConfirmBillPaymentDialog({ draft, onBack }: { draft: PaymentDraf
   const navigate = useNavigate();
   const { source, lookup, bill } = draft;
   const pay = useMutation({
-    mutationFn: () => transactionApi.billPayment({ fromAccountId: source.id, billerCode: lookup.billerCode, billCode: bill.billCode, amount: bill.amount }, key),
+    mutationFn: () => submitOperation({ kind: 'BILL_PAYMENT', sourceNumber: source.accountNumber, body: { fromAccountId: source.id, billerCode: lookup.billerCode, billCode: bill.billCode, amount: bill.amount } }, key),
     onSuccess: ({ data, replayed }) => {
       qc.setQueryData(transactionQueryKey(data.id), data);
       for (const queryKey of [ACCOUNTS_QUERY_KEY, DASHBOARD_QUERY_KEY, TRANSACTIONS_QUERY_KEY, BILLS_QUERY_KEY, SAVED_BILLS_QUERY_KEY]) {

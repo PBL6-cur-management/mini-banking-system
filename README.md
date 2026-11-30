@@ -33,6 +33,18 @@ docker compose logs -f transaction-service
 
 `stop` giữ dữ liệu. Không dùng `docker compose down -v` nếu cần giữ lịch sử và số dư.
 
+### Tiếp tục yêu cầu sau mất kết nối
+
+Trước khi gửi chuyển tiền, thanh toán hóa đơn hoặc nạp/rút tại quầy, frontend lưu nội dung đã xác nhận và khóa chống trùng trong bộ nhớ phiên của tab, tách theo người đăng nhập. Nếu mất mạng hoặc tải lại trang khi chưa nhận được kết quả, phần **Yêu cầu chưa rõ kết quả** cho phép tiếp tục bằng đúng nội dung và khóa cũ. Thao tác này có thể thực hiện yêu cầu nếu máy chủ chưa nhận lần đầu; nếu đã ghi nhận, máy chủ trả lại kết quả cũ. Ứng dụng không tự gửi lại khi mở trang.
+
+Trong tab đó, yêu cầu mới bị chặn cho tới khi yêu cầu cũ có kết quả. Không tạo lại giao dịch ở tab khác khi chưa rõ kết quả. Bản lưu phục vụ tải lại trang/điều hướng trong cùng tab; không bảo đảm giữ được sau khi đóng tab hoặc xóa dữ liệu trình duyệt. Không lưu token trong bản ghi phục hồi. Giao dịch đã có mã nhưng còn xử lý được theo dõi mỗi 2 giây khi trang đang mở, không dừng sau 120 giây.
+
+### Theo dõi giao dịch và người nhận
+
+Lịch sử giao dịch cho phép lọc theo loại và trạng thái; bộ lọc được giữ trên URL và đổi bộ lọc sẽ quay về trang đầu. Danh sách tiếp tục làm mới khi có giao dịch chưa hoàn tất. Trang kết quả và chi tiết giao dịch cũng tự kiểm tra trạng thái mỗi 2 giây khi đang mở, có nút kiểm tra lại và tiếp tục cập nhật sau khi kết nối mạng trở lại. Không tạo lại giao dịch trong lúc trạng thái còn đang xử lý.
+
+Sau một lần chuyển tiền thành công, có thể lưu tài khoản nhận vào danh bạ ngay từ trang kết quả. Nếu người nhận đã có trong danh bạ, giao diện báo đã lưu thay vì đề nghị tạo trùng; danh bạ được quản lý tại mục **Người nhận**.
+
 ## Kiến trúc
 
 React chỉ gọi API Gateway. Gateway xác thực JWT, xóa header danh tính từ client, gắn lại danh tính đã kiểm tra và định tuyến REST tới năm service. Dashboard ghép dữ liệu song song và vẫn dùng được khi phần báo cáo không khả dụng.
@@ -111,6 +123,8 @@ Bộ kiểm tra đăng nhập, điều hướng, form, hộp xác nhận có h�
 ## Phát triển và thiết kế
 
 Mỗi package có `npm ci`, `npm run typecheck`, `npm run build`; backend có `npm run dev`. Node 22 trở lên. Sao chép `.env.example` của package cần chạy, điều chỉnh địa chỉ PostgreSQL/RabbitMQ khi chạy ngoài mạng Docker.
+
+Frontend có `npm test` (Vitest): kiểm tra polling đến trạng thái cuối, bộ lọc trạng thái, lưu và phát hiện người nhận đã có trong danh bạ, phục hồi yêu cầu sau lỗi mạng/tải lại trang, cách ly người dùng và gửi lặp cùng khóa.
 
 UI dùng quy trình Impeccable. Bối cảnh sản phẩm ở [PRODUCT.md](PRODUCT.md), hướng thiết kế ở `.impeccable/surfaces/source-frontend.md`. Plugin được khai báo trong `.claude/settings.json`; trên máy khác cài bằng:
 

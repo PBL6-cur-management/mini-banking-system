@@ -1,4 +1,5 @@
 import { ApiRequestError, NetworkError } from '../../api/client';
+import { UserActionError } from './UserActionError';
 
 const MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: 'Dữ liệu không hợp lệ.',
@@ -21,6 +22,7 @@ export function registerErrorMessages(extra: Record<string, string>): void {
 }
 
 export function describeError(error: unknown, overrides: Partial<Record<string, string>> = {}): string {
+  if (error instanceof UserActionError) return error.message;
   if (error instanceof NetworkError) return MESSAGES.NETWORK;
   if (error instanceof ApiRequestError) return overrides[error.code] ?? MESSAGES[error.code] ?? FALLBACK;
   return FALLBACK;
