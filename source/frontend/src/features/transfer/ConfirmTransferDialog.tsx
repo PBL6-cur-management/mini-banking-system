@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { transactionApi } from '../../api/transaction/endpoints';
+import { submitOperation } from '../operation-recovery/operation-service';
 import { TXN_MAX_AMOUNT, TXN_MIN_AMOUNT } from '../../api/transaction/limits';
 import { PATHS } from '../../app/paths';
 import { describeError } from '../../shared/errors/error-messages';
@@ -20,12 +20,12 @@ const TRANSFER_ERROR_OVERRIDES = {
 };
 
 export function ConfirmTransferDialog({ draft, onBack }: { draft: TransferDraft; onBack: () => void }) {
-  // One key per confirm, reused by every retry; going back unmounts the dialog and discards it.
+  // The confirmed command and key are persisted before the first network attempt.
   const [key] = useState(newIdempotencyKey);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const mutation = useMutation({
-    mutationFn: () => transactionApi.transfer({ ...draft.values, description: draft.values.description || undefined }, key),
+    mutationFn: () => submitOperation({ kind: 'TRANSFER', sourceNumber: draft.source.accountNumber, body: { ...draft.values, description: draft.values.description || undefined } }, key),
     onSuccess: ({ data, replayed }) => {
       qc.setQueryData(transactionQueryKey(data.id), data);
       void qc.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY });
