@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import type { TransactionDto } from '../../api/transaction/types';
 import { PATHS } from '../../app/paths';
@@ -11,7 +11,7 @@ import { Card } from '../../shared/ui/Card';
 import { ErrorState } from '../../shared/ui/ErrorState';
 import { Spinner } from '../../shared/ui/Spinner';
 import { ACCOUNTS_QUERY_KEY } from '../accounts/account-queries';
-import { AddBeneficiaryDialog } from '../beneficiaries/AddBeneficiaryDialog';
+import { SaveRecipientAction } from './SaveRecipientAction';
 import { DASHBOARD_QUERY_KEY } from '../dashboard/DashboardPage';
 import { TransactionStatusHero } from './TransactionStatusHero';
 import { useTransaction } from './transaction-queries';
@@ -62,18 +62,14 @@ export function TransactionResultPage() {
 }
 
 function ResultActions({ transaction: t }: { transaction: TransactionDto }) {
-  const [saving, setSaving] = useState(false);
   const transferDone = t.kind === 'TRANSFER' && t.status === 'COMPLETED';
   return (
     <div className="no-print mt-6 flex flex-wrap gap-2 border-t border-gray-200 pt-5">
       {t.status === 'COMPLETED' && <LinkButton to={PATHS.receipt(t.id)}>Xem biên lai</LinkButton>}
-      {transferDone && <Button variant="secondary" onClick={() => setSaving(true)}>Lưu người nhận</Button>}
+      {transferDone && t.toAccountNumber && <SaveRecipientAction accountNumber={t.toAccountNumber} />}
       {t.kind === 'TRANSFER' && <LinkButton to={PATHS.transfer} secondary>Giao dịch mới</LinkButton>}
       {t.kind === 'BILL_PAYMENT' && <LinkButton to={PATHS.bills} secondary>Thanh toán hóa đơn khác</LinkButton>}
       <LinkButton to={PATHS.home} secondary>Về trang chủ</LinkButton>
-      {transferDone && (
-        <AddBeneficiaryDialog open={saving} onClose={() => setSaving(false)} initialAccountNumber={t.toAccountNumber ?? ''} />
-      )}
     </div>
   );
 }
