@@ -30,6 +30,10 @@ export function AddBeneficiaryDialog({ open, onClose, initialAccountNumber = '',
   const displayedNickname = nicknameEdited ? nickname : matches ? lookup.data.maskedName : '';
   const save = useMutation({ mutationFn: () => beneficiaryApi.create(number, displayedNickname.trim()), onSuccess: async (beneficiary) => {
     await client.invalidateQueries({ queryKey: BENEFICIARIES_QUERY_KEY }); toast.success('Đã lưu người nhận'); onSaved?.(beneficiary); onClose();
+  }, onError: (error) => {
+    if (error instanceof ApiRequestError && error.code === DUPLICATE_CODE) {
+      void client.invalidateQueries({ queryKey: BENEFICIARIES_QUERY_KEY });
+    }
   } });
   useEffect(() => { if (open) { setNumber(initialAccountNumber); setNickname(''); setNicknameEdited(false); } }, [open, initialAccountNumber]);
   const duplicate = save.error instanceof ApiRequestError && save.error.code === DUPLICATE_CODE;
