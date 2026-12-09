@@ -1,817 +1,1818 @@
-﻿"""Build the executive Vietnamese MiniBank SOA defense deck. Requires python-pptx and Pillow."""
-from pathlib import Path
+﻿"""Build the pure minimalist white-and-blue 15-slide MiniBank SOA defense deck.
+
+Requires: python-pptx, Pillow, lxml.
+Output:   D:\\Workspace\\Nam5\\KTHDV-Project-Banking\\mini-banking-system\\docs\\report\\SOA-MiniBank-Slide.pptx
+"""
+from __future__ import annotations
+
 from io import BytesIO
-from zipfile import ZipFile
-from collections import Counter
-from hashlib import sha256
 import os
-from PIL import Image, ImageFont
+from pathlib import Path
+from zipfile import ZipFile
+
+from lxml import etree
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from pptx import Presentation
-from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
-from pptx.enum.text import PP_ALIGN, MSO_ANCHOR, MSO_AUTO_SIZE
+from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.util import Inches, Pt
 
-ROOT = Path(r'D:\Workspace\Nam5\KTHDV-Project-Banking\mini-banking-system')
-REPORT = ROOT / 'docs/report'
-DIAG, UI = REPORT / 'diagrams', REPORT / 'assets/ui'
-OUTPUT = REPORT / 'SOA-MiniBank-Slide.pptx'
+# ---------------------------------------------------------------------------
+# Paths & Slide Geometry (16:9 Widescreen)
+# ---------------------------------------------------------------------------
+ROOT = Path(r"D:\Workspace\Nam5\KTHDV-Project-Banking\mini-banking-system")
+REPORT = ROOT / "docs" / "report"
+ASSETS = REPORT / "assets"
+DIAG = REPORT / "diagrams"
+UI = ASSETS / "ui"
+OUTPUT = REPORT / "SOA-MiniBank-Slide.pptx"
 
-deck = Presentation()
-W, H = 13 + 1 / 3, 7.5
-I = Inches
-deck.slide_width, deck.slide_height = I(W), I(H)
+W = 13 + 1 / 3  # 13.3333 in
+H = 7.5         # 7.5000 in
+M_X = 0.60      # Left / right page margin
+CONTENT_W = W - 2 * M_X  # 12.1333 in
 
-# Executive Banking Palette — Zero gradients, zero shadows, zero pastel pills
-NAVY = '0F2942'       # Deep Banking Navy
-NAVY_RULE = '26425E'  # Subtle hairline on Deep Navy
-BLUE = '3048D9'       # MiniBank Cobalt
-ICE = '93C5FD'        # High-contrast eyebrow on Deep Navy
-MINT = '6EE7B7'       # High-contrast KPI accent on Deep Navy
-SLATE_LT = 'CBD5E1'   # Secondary text on Deep Navy
-GREEN = '1D6A49'      # Emerald
-RED = 'AC342F'        # Crimson
-AMBER = '865B12'      # Amber
-BODY = '334155'       # Crisp slate body
-MUTED = '64748B'      # Muted caption/footer
-EDGE = 'E2E8F0'       # Hairline divider
-FRAME = 'CBD5E1'      # Crisp screenshot frame stroke
-SOFT = 'F8FAFC'       # Alternating table stripe only
-WHITE = 'FFFFFF'      # Pure white canvas
+# ---------------------------------------------------------------------------
+# Pure Minimalist White + Blue Palette (Apple / Google / DUT Academic Clean)
+# ---------------------------------------------------------------------------
+WHITE = "FFFFFF"        # Slide background on ALL 15 slides
+BLUE = "1D4ED8"         # Sole accent color (Royal / DUT Blue)
+BLUE_TINT = "EFF6FF"    # Subtle tint ONLY for closing box & summary strip
+BLUE_BORDER = "BFDBFE"  # Thin border for subtle light-blue box
+INK = "111827"          # Titles & bold headings
+BODY = "374151"         # Body prose
+SCHOOL = "4B5563"       # Cover university header
+MUTED = "6B7280"        # Footer, captions, MSSV
+RULE = "E5E7EB"         # Thin 0.75 pt hairline dividers & screenshot frames
+ROW_ALT = "F8FAFC"      # Subtle alternating table row
 
-FONT = 'Segoe UI'
-font_dir = Path(os.environ['WINDIR']) / 'Fonts'
-font_paths = [font_dir / 'segoeui.ttf', font_dir / 'segoeuib.ttf']
-for folder in [font_dir, Path(os.environ['LOCALAPPDATA']) / 'Microsoft/Windows/Fonts']:
-    regular = list(folder.glob('BeVietnamPro-Regular.ttf'))
-    bold = list(folder.glob('BeVietnamPro-Bold.ttf'))
-    if regular and bold:
-        FONT, font_paths = 'Be Vietnam Pro', [regular[0], bold[0]]
-        break
+# ---------------------------------------------------------------------------
+# Font Discovery (Segoe UI with exact TrueType metrics for zero-overflow checks)
+# ---------------------------------------------------------------------------
+FONT_REGULAR = "Segoe UI"
+FONT_SEMIBOLD = "Segoe UI Semibold"
+_WIN_FONTS = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+_TTF_REGULAR = _WIN_FONTS / "segoeui.ttf"
+_TTF_BOLD = _WIN_FONTS / "segoeuib.ttf"
+_TTF_SEMIBOLD = _WIN_FONTS / "seguisb.ttf"
+if not _TTF_SEMIBOLD.exists():
+    _TTF_SEMIBOLD = _TTF_BOLD
+    FONT_SEMIBOLD = FONT_REGULAR
 
-expected_images = []
-slide_titles = []
-body_points = []
-text_metrics = []
-
-
-def rgb(s):
-    return RGBColor.from_string(s)
+# Tracking lists for automated QA verification
+overflow_issues: list[str] = []
+orphan_issues: list[str] = []
+expected_picture_count = 0
 
 
-def box(s, x, y, w, h, fill=None, stroke=None, stroke_pt=0.65):
-    q = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, I(x), I(y), I(w), I(h))
-    q.shadow.inherit = False
+def rgb(hex_str: str) -> RGBColor:
+    return RGBColor.from_string(hex_str)
+
+
+def _font_file(bold: bool = False, semibold: bool = False) -> Path:
+    if bold:
+        return _TTF_BOLD
+    if semibold:
+        return _TTF_SEMIBOLD
+    return _TTF_REGULAR
+
+
+def _wrap_paragraphs(
+    text: str,
+    width_in: float,
+    size_pt: float,
+    bold: bool = False,
+    semibold: bool = False,
+    width_factor: float = 0.96,
+) -> list[list[str]]:
+    """Wrap text into per-paragraph line lists using 4x TrueType glyph width."""
+    ft = ImageFont.truetype(str(_font_file(bold=bold, semibold=semibold)), round(size_pt * 4))
+    max_px = width_in * 72 * 4 * width_factor
+    wrapped_paras: list[list[str]] = []
+    for para in text.split("\n"):
+        if not para.strip():
+            wrapped_paras.append([""])
+            continue
+        lines: list[str] = []
+        line = ""
+        for word in para.split(" "):
+            if not word:
+                continue
+            trial = f"{line} {word}".strip()
+            if line and ft.getlength(trial) > max_px:
+                lines.append(line)
+                line = word
+            else:
+                line = trial
+        lines.append(line)
+        wrapped_paras.append(lines)
+    return wrapped_paras
+
+
+def _measure_wrapped_lines(
+    text: str, width_in: float, size_pt: float, bold: bool = False, semibold: bool = False
+) -> int:
+    """Estimate wrapped line count conservatively using 4x TrueType glyph width."""
+    return sum(len(pl) for pl in _wrap_paragraphs(text, width_in, size_pt, bold=bold, semibold=semibold))
+
+
+def _verify_fit(
+    slide_idx: int,
+    label: str,
+    width_in: float,
+    height_in: float,
+    blocks: list[tuple[str, float, bool, bool, float, float]],
+    check_orphans: bool = True,
+) -> None:
+    """Check vertical fit AND flag any 1-word orphan wrap on multi-line paragraphs.
+
+    Each block: (text, size_pt, bold, semibold, line_mult, space_after_pt)
+    """
+    used_pt = 0.0
+    for txt, sz, is_b, is_sb, lmult, after_pt in blocks:
+        paras = _wrap_paragraphs(txt, width_in, sz, bold=is_b, semibold=is_sb, width_factor=0.96)
+        nlines = sum(len(pl) for pl in paras)
+        used_pt += nlines * sz * lmult + after_pt
+        if check_orphans:
+            # Check conservative (0.95, 0.97) and near-exact (0.99) PowerPoint widths
+            seen_orphans: set[str] = set()
+            for wf in (0.95, 0.97, 0.99):
+                w_paras = paras if wf == 0.96 else _wrap_paragraphs(
+                    txt, width_in, sz, bold=is_b, semibold=is_sb, width_factor=wf
+                )
+                for pl in w_paras:
+                    if len(pl) >= 2:
+                        last_line = pl[-1].strip()
+                        if len(last_line.split()) == 1 and last_line not in seen_orphans:
+                            seen_orphans.add(last_line)
+                            orphan_issues.append(
+                                f"Slide {slide_idx} [{label}] (wf={wf:.2f}): 1-word orphan '{last_line}' in \"{txt}\""
+                            )
+    avail_pt = height_in * 72.0
+    if used_pt > avail_pt * 0.96:
+        overflow_issues.append(
+            f"Slide {slide_idx} [{label}]: used {used_pt:.1f}pt > avail {avail_pt:.1f}pt "
+            f"(box {width_in:.2f}x{height_in:.2f} in)"
+        )
+
+
+def _style_run(
+    run,
+    size_pt: float,
+    color: str = BODY,
+    bold: bool = False,
+    semibold: bool = False,
+) -> None:
+    run.font.name = FONT_SEMIBOLD if (semibold and not bold) else FONT_REGULAR
+    run.font.size = Pt(size_pt)
+    run.font.bold = bold
+    run.font.color.rgb = rgb(color)
+    rPr = run._r.get_or_add_rPr()
+    rPr.set("lang", "vi-VN")
+    rPr.set("noProof", "1")
+    rPr.set("dirty", "0")
+
+
+def _new_slide(prs: Presentation):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    bg = slide.background
+    bg.fill.solid()
+    bg.fill.fore_color.rgb = rgb(WHITE)
+    return slide
+
+
+def _add_rect(
+    slide,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    fill: str | None = None,
+    stroke: str | None = None,
+    stroke_pt: float = 0.75,
+    rounded: bool = False,
+):
+    shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE
+    shp = slide.shapes.add_shape(shape_type, Inches(x), Inches(y), Inches(w), Inches(h))
+    shp.shadow.inherit = False
+    if rounded and len(shp.adjustments) > 0:
+        shp.adjustments[0] = 0.04
     if fill:
-        q.fill.solid()
-        q.fill.fore_color.rgb = rgb(fill)
+        shp.fill.solid()
+        shp.fill.fore_color.rgb = rgb(fill)
     else:
-        q.fill.background()
+        shp.fill.background()
     if stroke:
-        q.line.color.rgb = rgb(stroke)
-        q.line.width = Pt(stroke_pt)
+        shp.line.color.rgb = rgb(stroke)
+        shp.line.width = Pt(stroke_pt)
     else:
-        q.line.fill.background()
-    return q
-
-
-def text(s, x, y, w, h, value, size=15, color=BODY, bold=False,
-         align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.MIDDLE, fixed=False, line_mult=1.28):
-    # Measure at 4x point resolution with >= 15% vertical slack to guarantee 0 overflow.
-    req_size = size
-    while size >= 8:
-        ft = ImageFont.truetype(str(font_paths[int(bold)]), round(size * 4))
-        lines = []
-        for paragraph in value.split('\n'):
-            line = ''
-            for word in paragraph.split():
-                trial = (line + ' ' + word).strip()
-                if line and ft.getlength(trial) > w * 72 * 4 * 0.96:
-                    lines.append(line)
-                    line = word
-                else:
-                    line = trial
-            lines.append(line)
-        leading = size * line_mult
-        if leading * len(lines) <= h * 72 * 0.85 and max(ft.getlength(a) for a in lines) <= w * 72 * 4 * 0.96:
-            break
-        if fixed:
-            raise ValueError(f'{size} pt text ({len(lines)} lines, {leading * len(lines):.1f} pt) exceeds 85% of {w:.2f} x {h:.2f} in ({h * 72 * 0.85:.1f} pt): {value}')
-        size -= 0.5
-    else:
-        raise ValueError(f'Text overflow: {value}')
-
-    used_h = leading * len(lines)
-    box_h = h * 72
-    text_metrics.append((len(deck.slides), value, req_size, size, len(lines), used_h, box_h, 1.0 - used_h / box_h))
-
-    q = s.shapes.add_textbox(I(x), I(y), I(w), I(h))
-    q.shadow.inherit = False
-    f = q.text_frame
-    f.word_wrap = True
-    f.auto_size = MSO_AUTO_SIZE.NONE
-    f.vertical_anchor = anchor
-    f.margin_top = f.margin_bottom = f.margin_left = f.margin_right = 0
-    p = f.paragraphs[0]
-    p.text = '\v'.join(lines)
-    p.alignment = align
-    p.line_spacing = Pt(leading)
-    p.space_before = p.space_after = Pt(0)
-    p.font.name = FONT
-    p.font.size = Pt(size)
-    p.font.bold = bold
-    p.font.color.rgb = rgb(color)
-    return q
-
-
-def picture(s, path, x, y, w, h, region=None, trim=0, frame=None):
-    with Image.open(path) as im:
-        iw, ih = im.size
-        src = str(path)
-        crop_box = region
-        if crop_box is None and trim > 0:
-            crop_box = (trim, trim, iw - trim, ih - trim)
-        if crop_box:
-            assert 0 <= crop_box[0] < crop_box[2] <= iw and 0 <= crop_box[1] < crop_box[3] <= ih
-            detail = im.crop(crop_box)
-            iw, ih = detail.size
-            src = BytesIO()
-            detail.save(src, format='PNG')
-            src.seek(0)
-    scale = min(w / iw, h / ih)
-    pw, ph = iw * scale, ih * scale
-    px, py = x + (w - pw) / 2, y + (h - ph) / 2
-    q = s.shapes.add_picture(src, I(px), I(py), I(pw), I(ph))
-    q.shadow.inherit = False
-    q.name = path.name + (' · chi tiết' if region else '')
-    if frame:
-        box(s, px, py, pw, ph, fill=None, stroke=frame, stroke_pt=0.75)
-    expected_images.append((len(deck.slides), q.name, sha256(q.image.blob).digest()))
-    return q, (px, py, pw, ph)
-
-
-def base(title=None, section=None, preserve_case=False, compact=False):
-    s = deck.slides.add_slide(deck.slide_layouts[6])
-    s.background.fill.solid()
-    s.background.fill.fore_color.rgb = rgb(WHITE)
-    if title:
-        assert ':' not in title, f'Title must not contain colon: {title}'
-        slide_titles.append((len(deck.slides), title))
-        eyebrow_y = 0.22 if compact else 0.32
-        title_y = 0.45 if compact else 0.58
-        text(s, 0.55, eyebrow_y, 12.23, 0.24,
-             section if preserve_case else section.upper(), 10.5, BLUE, True)
-        text(s, 0.55, title_y, 12.23, 0.56, title, 27, NAVY, True, line_mult=1.20)
-        box(s, 0.55, 7.05, 12.23, 0.012, EDGE)
-        text(s, 0.55, 7.11, 10.2, 0.24,
-             'MiniBank · Kiến Trúc Hướng Dịch Vụ (SOA) · Nhóm 23Nh11', 9, MUTED)
-        text(s, 11.66, 7.11, 1.12, 0.24,
-             f'{len(deck.slides)} / 17', 9, BLUE, True, PP_ALIGN.RIGHT)
-    return s
-
-
-def notes(s, value):
-    s.notes_slide.notes_text_frame.text = value
-
-
-def track_point(label, body):
-    wc = len(body.split())
-    assert wc <= 26, f'Body point exceeds 26 words ({wc} words): {body}'
-    body_points.append((len(deck.slides), label, body, wc))
-
-
-# Layout 3 — Full-Width Big Diagram + Bottom 3-Column Hairline-Top Takeaway Strip (y=5.45..6.90, h=1.45")
-def wide_fig(title, tag, asset, items, accent=BLUE, trim=36):
-    s = base(title, tag, compact=True)
-    picture(s, DIAG / (asset + '.png'), 0.55, 1.08, 12.23, 4.22, trim=trim)
-    col_w = 3.85
-    gap = (12.23 - 3 * col_w) / 2
-    for j, (head, body) in enumerate(items):
-        track_point(head, body)
-        x = 0.55 + j * (col_w + gap)
-        box(s, x, 5.45, col_w, 0.015, EDGE)
-        box(s, x, 5.45, 0.65, 0.04, accent)
-        text(s, x, 5.56, col_w, 0.30, head, 13.5, accent, True, anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.22)
-        text(s, x, 5.90, col_w, 1.00, body, 13.5, BODY, anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.26)
-    return s
-
-
-# Layout 4 — Clean White Canvas Left Diagram + Right Borderless Accent-Bar Callouts
-def accent_callouts(s, x, y, w, h, items, accent=BLUE, body_size=14, head_size=14.5, gap=0.24, line_mult=1.26):
-    n = len(items)
-    item_h = (h - gap * (n - 1)) / n
-    head_h = 0.32 if head_size <= 14 else 0.34
-    for j, (head, body) in enumerate(items):
-        track_point(head, body)
-        top = y + j * (item_h + gap)
-        box(s, x, top + 0.05, 0.05, item_h - 0.12, accent)
-        text(s, x + 0.20, top + 0.02, w - 0.22, head_h, head, head_size, accent, True,
-             anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.20)
-        text(s, x + 0.20, top + head_h + 0.04, w - 0.22, item_h - head_h - 0.06, body, body_size, BODY,
-             anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=line_mult)
-
-
-def accent_fig(title, tag, asset, items, accent=BLUE, width=8.18, trim=36, region=None):
-    s = base(title, tag)
-    picture(s, DIAG / (asset + '.png'), 0.55, 1.32, width, 5.48, region=region, trim=0 if region else trim)
-    rx = 0.55 + width + 0.32
-    accent_callouts(s, rx, 1.38, 12.78 - rx, 5.38, items, accent=accent, body_size=14, head_size=14.5, gap=0.24)
-    return s
-
-
-def table(s, x, y, w, headers, rows, widths, rh=0.52, th=0.40, font_size=12.5):
-    for i, row in enumerate([headers] + rows):
-        top = y if i == 0 else y + th + (i - 1) * rh
-        height = th if i == 0 else rh
-        box(s, x, top, w, height, NAVY if i == 0 else (WHITE if i % 2 else SOFT))
-        offset = 0
-        for j, (v, frac) in enumerate(zip(row, widths)):
-            cw = frac * w
-            text(s, x + offset + 0.12, top + 0.02, cw - 0.24, height - 0.04, v,
-                 11.5 if i == 0 else font_size,
-                 WHITE if i == 0 else (NAVY if j == 0 else BODY),
-                 i == 0 or j == 0)
-            offset += cw
-        if i:
-            box(s, x, top + height - 0.012, w, 0.012, EDGE)
-
-
-team = [
-    ('Nguyễn Thanh Hiếu', '102230239', 'Kiến trúc SOA, API Gateway và đóng gói Docker Compose'),
-    ('Nguyễn Tạ Đình Việt', '102230277', 'Luồng Saga thanh toán hóa đơn và phục hồi đơn kẹt'),
-    ('Nguyễn Mạnh Kiên', '102230248', 'Quản lý tài khoản, khóa số dư đồng thời và sao kê'),
-    ('Nguyễn Văn Tiến', '102230271', 'Kết nối đối tác thanh toán, Báo cáo và hàng đợi RabbitMQ'),
-    ('Lương Công Khánh', '102230246', 'Xác thực định danh và toàn bộ giao diện web MiniBank'),
-]
-
-# ==============================================================================
-# SLIDE 1 — LAYOUT 1: Deep Navy Executive Hero Cover
-# ==============================================================================
-s = base()
-slide_titles.append((1, 'Hệ thống Ngân hàng số MiniBank'))
-
-# Left Deep Banking Navy Hero Panel (0..8.60")
-box(s, 0, 0, 8.60, 7.50, NAVY)
-box(s, 8.60, 0, 0.055, 7.50, BLUE)
-
-text(s, 0.72, 0.56, 7.40, 0.30,
-     'ĐẠI HỌC BÁCH KHOA — ĐẠI HỌC ĐÀ NẴNG · KHOA CNTT', 10.5, ICE, True)
-box(s, 0.72, 1.06, 0.90, 0.055, BLUE)
-text(s, 0.72, 1.32, 7.45, 1.78,
-     'Hệ thống Ngân hàng số\nMiniBank', 40, WHITE, True, anchor=MSO_ANCHOR.TOP, line_mult=1.18)
-text(s, 0.72, 3.24, 7.40, 0.78,
-     'Kiến Trúc Hướng Dịch Vụ (SOA) · Lớp 23Nh11\nBảo toàn tiền & cô lập sự cố',
-     15.5, SLATE_LT, anchor=MSO_ANCHOR.TOP)
-text(s, 0.72, 4.26, 7.20, 0.38, 'GVHD: Đồng Ngọc Nguyên Thịnh', 15.5, WHITE, True)
-
-box(s, 0.72, 4.86, 7.20, 0.012, NAVY_RULE)
-text(s, 0.72, 5.02, 7.20, 0.24, 'Nhóm 23Nh11 · Thành viên thực hiện', 10.5, ICE, True)
-
-for idx, (name, mssv, _) in enumerate(team):
-    col = idx % 3
-    row = idx // 3
-    mx = 0.72 + col * 2.46
-    my = 5.38 + row * 0.64
-    text(s, mx, my, 2.38, 0.28, name, 12.5, WHITE, True)
-    text(s, mx, my + 0.27, 2.38, 0.24, mssv, 10.5, SLATE_LT)
-
-text(s, 0.72, 6.86, 5.0, 0.28, 'Đà Nẵng · 12/2026', 11, SLATE_LT)
-
-# Right White Architecture Summary Stack (8.65..13.33")
-text(s, 9.10, 0.88, 3.70, 0.26, 'KIẾN TRÚC TỔNG QUAN', 10.5, BLUE, True)
-arch_stack = [
-    ('5', BLUE, 'Dịch vụ lõi độc lập', 'Định danh · Tài khoản · Giao dịch\nThanh toán hóa đơn · Báo cáo'),
-    ('5', NAVY, 'CSDL độc lập', 'PostgreSQL riêng · tiền VND số nguyên'),
-    ('1', GREEN, 'Cổng kiểm soát chung', 'Xác thực JWT · giới hạn gọi · ngắt mạch'),
-    ('9', NAVY, 'Container Docker', 'Chạy một lệnh trên laptop 8 GB RAM'),
-]
-for j, (num, col_hex, heading, desc) in enumerate(arch_stack):
-    top = 1.40 + j * 1.24
-    if j:
-        box(s, 9.10, top - 0.10, 3.68, 0.012, EDGE)
-    text(s, 9.10, top, 0.68, 0.88, num, 34, col_hex, True, align=PP_ALIGN.LEFT)
-    text(s, 9.88, top + 0.04, 2.92, 0.32, heading, 14, NAVY, True, anchor=MSO_ANCHOR.TOP)
-    text(s, 9.88, top + 0.39, 2.92, 0.56, desc, 11.5, MUTED, anchor=MSO_ANCHOR.TOP)
-
-box(s, 9.10, 6.42, 0.055, 0.44, GREEN)
-text(s, 9.28, 6.42, 3.50, 0.44, '14/14 kịch bản an toàn tiền đạt chuẩn', 12, GREEN, True)
-
-notes(s, (
-    'Em xin chào Thầy và các bạn. Hôm nay nhóm 23Nh11 xin trình bày đồ án môn Kiến Trúc Hướng Dịch Vụ với hệ thống ngân hàng số MiniBank. '
-    'Toàn bộ hệ thống được tổ chức gồm 5 dịch vụ lõi độc lập, 5 cơ sở dữ liệu riêng, 1 cổng kiểm soát chung và đóng gói gọn trong 9 container Docker. '
-    'Trong phần trình bày này, nhóm tập trung chứng minh cách bảo toàn từng đồng tiền khi giao dịch đồng thời, cô lập sự cố để một phân hệ lỗi không kéo sập toàn ngân hàng, và cung cấp màn hình vận hành trực quan cho nhân viên.'
-))
-
-# ==============================================================================
-# SLIDE 2 — LAYOUT 2: Clean Editorial Columns with Bold Number Anchors
-# ==============================================================================
-s = base('Ba nguyên tắc an toàn dòng tiền', 'Bài toán ngân hàng số')
-pillars = [
-    ('01', BLUE, 'Giữ đúng từng đồng\ncủa khách hàng', [
-        'Mạng chập chờn bấm chuyển lặp nhiều lần, hệ thống vẫn chỉ trừ đúng một lần.',
-        'Nhiều lệnh rút cùng giây được khóa chặt số dư, không bao giờ âm tài khoản.',
-        'Toàn bộ số tiền VND lưu kiểu số nguyên chuẩn xác, tránh mọi sai số làm tròn.',
-    ]),
-    ('02', NAVY, 'Một khâu gặp lỗi,\nngân hàng vẫn chạy', [
-        'Đối tác từ chối hóa đơn, hệ thống tự nhả tiền tạm giữ ngay lập tức.',
-        'Phân hệ Báo cáo tạm dừng bảo trì, khách vẫn xem số dư và chuyển khoản mượt.',
-        'Một dịch vụ chậm hay lỗi liên tiếp sẽ tự ngắt mạch, không kéo treo toàn web.',
-    ]),
-    ('03', GREEN, 'Nhân viên kiểm soát\nngay khi có sự cố', [
-        'Màn hình vận hành báo ngay độ trễ và trạng thái ngắt mạch từng dịch vụ.',
-        'Nhân viên theo dõi tồn đọng hàng đợi RabbitMQ và tra cứu dấu vết đơn lỗi.',
-        'Hóa đơn kẹt vì đối tác chậm được tự kiểm tra hoặc bấm phục hồi ngay.',
-    ]),
-]
-col_w = 3.85
-gap = (12.23 - 3 * col_w) / 2
-for j, (num, accent, heading, bullets) in enumerate(pillars):
-    x = 0.55 + j * (col_w + gap)
-    box(s, x, 1.32, col_w, 0.015, EDGE)
-    box(s, x, 1.32, 0.85, 0.05, accent)
-    text(s, x, 1.44, 1.20, 0.52, num, 26, accent, True, line_mult=1.18)
-    text(s, x, 2.00, col_w, 0.78, heading, 18.5, NAVY, True, anchor=MSO_ANCHOR.TOP, line_mult=1.20)
-    box(s, x, 2.86, col_w, 0.012, EDGE)
-    for k, b in enumerate(bullets):
-        track_point(heading, b)
-        by = 3.04 + k * 0.96
-        box(s, x, by + 0.11, 0.075, 0.075, accent)
-        text(s, x + 0.22, by, col_w - 0.22, 0.88, b, 13.5, BODY, anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.26)
-
-box(s, 0.55, 6.02, 12.23, 0.78, NAVY)
-box(s, 0.55, 6.02, 0.07, 0.78, BLUE)
-text(s, 0.75, 6.06, 11.83, 0.70,
-     '5 dịch vụ độc lập   ·   5 CSDL riêng   ·   1 cổng kiểm soát   ·   14/14 kịch bản an toàn đạt',
-     15, WHITE, True, PP_ALIGN.CENTER)
-
-notes(s, (
-    'Khi xây dựng ứng dụng ngân hàng số, nỗi lo lớn nhất của khách hàng là mạng chập chờn bấm gửi lại bị trừ tiền hai lần, rút tiền cùng lúc làm sai số dư hoặc không thể chuyển khoản chỉ vì màn hình thống kê đang bảo trì. '
-    'Xuất phát từ bài toán thực tế đó, nhóm đặt ra ba nguyên tắc sống còn: giữ đúng từng đồng tiền của khách, cô lập lỗi để một bộ phận trục trặc không làm gián đoạn cả ngân hàng, và cho phép nhân viên quan sát lẫn xử lý đơn kẹt ngay tại quầy. '
-    'Toàn bộ ba nguyên tắc này đã được kiểm chứng thực tế qua 14 trên 14 kịch bản an toàn tiền.'
-))
-
-# ==============================================================================
-# SLIDE 3 — LAYOUT 3: Full-Width Big Diagram + Bottom 3-Column Strip (C4 Container)
-# ==============================================================================
-s = wide_fig(
-    'Chia nhỏ hệ thống theo nghiệp vụ',
-    'Kiến trúc tổng thể',
-    '02-c4-container',
-    [
-        ('Một cổng vào chung', 'Mọi yêu cầu từ web khách hàng và nhân viên đều qua API Gateway để xác thực và điều phối.'),
-        ('Năm dịch vụ tách biệt', 'Năm dịch vụ Định danh, Tài khoản, Giao dịch, Hóa đơn và Báo cáo tách riêng để lỗi không lan rộng.'),
-        ('Hai kênh trao đổi', 'Cộng trừ tiền gọi trực tiếp để trả kết quả ngay; dữ liệu thống kê đẩy qua RabbitMQ để không làm chậm.'),
-    ],
-    accent=BLUE,
-)
-notes(s, (
-    'Thay vì dồn toàn bộ chức năng vào một khối ứng dụng duy nhất, nhóm tách MiniBank thành 5 dịch vụ tương ứng với 5 phòng ban nghiệp vụ ngân hàng: Định danh, Tài khoản, Giao dịch, Thanh toán hóa đơn và Báo cáo. '
-    'Mọi yêu cầu từ khách hàng và nhân viên đều đi qua một cổng vào chung API Gateway để xác thực và định tuyến. '
-    'Những thao tác đụng trực tiếp đến số dư được gọi đồng bộ để trả kết quả ngay lập tức, trong khi dữ liệu thống kê được đẩy qua hàng đợi RabbitMQ để không làm chậm trải nghiệm chuyển tiền.'
-))
-
-# ==============================================================================
-# SLIDE 4 — LAYOUT 4: Left Diagram + Right Borderless Accent-Bar Callouts (ERD)
-# ==============================================================================
-s = accent_fig(
-    'Năm sổ dữ liệu độc lập',
-    'Quản lý dữ liệu',
-    '04-db-per-service-erd',
-    [
-        ('Mỗi phòng ban một sổ', 'Mỗi dịch vụ sở hữu một CSDL PostgreSQL riêng, tuyệt đối không truy vấn thẳng vào bảng dịch vụ khác.'),
-        ('Một nơi ghi nhận số dư', 'Chỉ dịch vụ Tài khoản được phép cộng trừ tiền khách hàng, loại bỏ rủi ro nhiều phân hệ ghi đè lệch sổ.'),
-        ('Chính xác từng đồng VND', 'Mọi khoản tiền lưu bằng kiểu số nguyên VND thay vì số thực, đảm bảo không bao giờ phát sinh sai số lẻ.'),
-    ],
-    accent=BLUE,
-    width=8.18,
-)
-notes(s, (
-    'Ở tầng dữ liệu, MiniBank áp dụng nghiêm ngặt mô hình mỗi dịch vụ sở hữu một cơ sở dữ liệu PostgreSQL riêng biệt, không một dịch vụ nào được truy vấn thẳng vào bảng của dịch vụ khác. '
-    'Chỉ duy nhất dịch vụ Tài khoản có thẩm quyền cập nhật số dư khách hàng, qua đó loại bỏ hoàn toàn nguy cơ nhiều phân hệ ghi đè làm lệch sổ cái. '
-    'Ngoài ra, toàn bộ số tiền Việt Nam Đồng đều được lưu trữ bằng kiểu số nguyên chuẩn xác nhằm tránh tuyệt đối sai số làm tròn dấu phẩy động.'
-))
-
-# ==============================================================================
-# SLIDE 5 — LAYOUT 4: Left Diagram + Right Borderless Accent-Bar Callouts (Gateway)
-# ==============================================================================
-s = base('Cổng vào chung và cơ chế tự ngắt', 'Cổng kiểm soát chung')
-picture(s, DIAG / '03a-c3-gateway.png', 0.55, 1.32, 8.18, 4.10, trim=36)
-box(s, 0.55, 5.72, 8.18, 0.78, NAVY)
-box(s, 0.55, 5.72, 0.06, 0.78, BLUE)
-text(s, 0.76, 5.76, 7.78, 0.70,
-     'Gắn mã tra cứu   →   Kiểm tra đăng nhập   →   Chặn gọi dồn   →   Định tuyến',
-     13.5, WHITE, True, PP_ALIGN.CENTER)
-accent_callouts(
-    s, 9.05, 1.38, 3.73, 5.38,
-    [
-        ('Chặn truy cập và dò mật khẩu', 'Kiểm tra thẻ phiên JWT trên mọi yêu cầu, giới hạn 5 lần đăng nhập sai mỗi phút và ẩn tuyến nội bộ.'),
-        ('Tự ngắt mạch sau lỗi liên tiếp', 'Khi một dịch vụ trục trặc liên tục, Gateway tự ngắt mạch 10 giây để tránh treo toàn bộ giao diện web.'),
-        ('Khách vẫn giao dịch khi bảo trì', 'Nhờ ngắt mạch riêng từng phân hệ, mảng Báo cáo bảo trì nhưng khách vẫn chuyển tiền bình thường.'),
-    ],
-    accent=BLUE,
-    body_size=14,
-    head_size=14.5,
-    gap=0.24,
-)
-notes(s, (
-    'Cổng vào chung API Gateway đóng vai trò như trạm kiểm soát an ninh và điều phối ngay trước cửa ngân hàng. '
-    'Mỗi yêu cầu đi qua đều được gắn một mã tra cứu duy nhất, kiểm tra phiên đăng nhập JWT, giới hạn tốc độ để chặn dò mật khẩu quá 5 lần mỗi phút và che giấu hoàn toàn các tuyến nội bộ phía sau. '
-    'Khi một phân hệ gặp lỗi liên tiếp, bộ ngắt mạch tự mở trong 10 giây để tránh kéo treo toàn bộ ứng dụng, giúp khách vẫn xem số dư và chuyển khoản mượt ngay cả khi mảng Báo cáo đang bảo trì.'
-))
-
-# ==============================================================================
-# SLIDE 6 — LAYOUT 4: Left Diagram + Right Borderless Accent-Bar Callouts (Transfer)
-# ==============================================================================
-s = accent_fig(
-    'Chuyển tiền đồng thời không lệch sổ',
-    'Chuyển khoản nội bộ',
-    '05a-seq-transfer',
-    [
-        ('Trừ và cộng trọn gói một lượt', 'Thao tác trừ bên gửi và cộng bên nhận nằm chung giao dịch, hoặc xong cả hai hoặc hủy bỏ hoàn toàn.'),
-        ('Khóa theo thứ tự tránh kẹt chéo', 'Khóa hai tài khoản theo thứ tự cố định giúp hai người chuyển chéo cùng giây không bao giờ kẹt.'),
-        ('Chống bấm gửi lặp khi mạng yếu', 'Mỗi lệnh gắn khóa Idempotency Key riêng nên khách bấm gửi lặp 5 lần khi mạng lag vẫn chỉ trừ đúng 1 lần.'),
-    ],
-    accent=BLUE,
-    width=8.18,
-)
-notes(s, (
-    'Chuyển khoản nội bộ là nghiệp vụ chịu áp lực đồng thời cao nhất trong ngân hàng. '
-    'Để giữ tổng tiền luôn khớp tuyệt đối, thao tác trừ bên gửi và cộng bên nhận diễn ra trong cùng một giao dịch trọn gói, kèm khóa hai tài khoản theo thứ tự định danh cố định nên hai khách chuyển tiền chéo cho nhau trong cùng một giây cũng không bao giờ gặp deadlock. '
-    'Bên cạnh đó, mỗi lệnh đều gắn khóa chống trùng Idempotency Key giúp khách bấm gửi lặp khi mạng yếu vẫn chỉ bị trừ tiền đúng một lần duy nhất.'
-))
-
-# ==============================================================================
-# SLIDE 7 — LAYOUT 3: Full-Width Big Diagram + Bottom 3-Column Strip (Saga Success)
-# ==============================================================================
-s = wide_fig(
-    'Thanh toán hóa đơn theo 3 bước',
-    'Thanh toán hóa đơn · Saga',
-    '05b-seq-saga-success',
-    [
-        ('Bước 1 · Tạm giữ tiền', 'Hệ thống tạm khóa 450.000 đ trong số dư khả dụng để khách không chi tiêu trùng số tiền đang chờ.'),
-        ('Bước 2 · Gạch nợ đối tác', 'Dịch vụ gửi lệnh thanh toán kèm mã giao dịch duy nhất sang EVN để đối tác xác nhận gạch nợ.'),
-        ('Bước 3 · Chốt trừ vào sổ', 'Chỉ khi EVN xác nhận thành công, hệ thống mới chốt trừ khoản tạm giữ và ghi nhận vào sao kê.'),
-    ],
-    accent=GREEN,
-)
-notes(s, (
-    'Khác với chuyển khoản nội bộ, thanh toán hóa đơn điện nước phải gọi sang hệ thống đối tác bên ngoài nên không thể dùng giao dịch cơ sở dữ liệu đơn lẻ. '
-    'Nhóm triển khai quy trình Saga điều phối gồm ba bước rõ ràng: đầu tiên tạm giữ đúng 450 nghìn đồng trong số dư khả dụng để khách không tiêu trùng, tiếp theo gửi lệnh gạch nợ sang nhà cung cấp EVN, và chỉ khi EVN xác nhận thành công mới chốt trừ số dư thật và ghi sao kê. '
-    'Nhờ tách bạch bước tạm giữ và bước trừ thật, tiền của khách luôn được bảo vệ xuyên suốt mọi chặng gọi mạng.'
-))
-
-# ==============================================================================
-# SLIDE 8 — LAYOUT 4: Left Diagram + Right Borderless Accent-Bar Callouts (FAIL001)
-# ==============================================================================
-s = accent_fig(
-    'Hoàn tiền tức thì khi EVN từ chối',
-    'Tình huống lỗi · FAIL001',
-    '05c-seq-saga-rollback',
-    [
-        ('Tình huống lỗi FAIL001', 'Khách đóng hóa đơn 300.000 đ, tiền đã tạm giữ nhưng phía đối tác EVN từ chối gạch nợ hóa đơn này.'),
-        ('Tự nhả tạm giữ trong ~167 ms', 'Bộ điều phối Saga lập tức kích hoạt bước bù trừ, hoàn đủ 300.000 đ về số dư khả dụng cho khách.'),
-        ('Sao kê gọn sạch, dễ hiểu', 'Do tiền chưa hề trừ khỏi sổ cái, sao kê không hiện hai dòng trừ rồi hoàn thừa gây hoang mang cho khách.'),
-    ],
-    accent=RED,
-    width=8.18,
-)
-notes(s, (
-    'Kịch bản thực tế tiếp theo là FAIL001: khách hàng đóng hóa đơn tiền điện 300 nghìn đồng, ngân hàng đã tạm giữ tiền xong nhưng phía EVN lại từ chối gạch nợ. '
-    'Ngay lập tức, bộ điều phối Saga kích hoạt bước bù trừ để nhả khoản tạm giữ và trả đủ 300 nghìn đồng về số dư khả dụng của khách chỉ trong khoảng 167 mili-giây. '
-    'Đặc biệt vì tiền chưa hề bị trừ thật khỏi sổ cái, sao kê của khách rất gọn sạch, không xuất hiện cặp dòng trừ rồi hoàn thừa khiến người dùng hoang mang.'
-))
-
-# ==============================================================================
-# SLIDE 9 — LAYOUT 4: Left Diagram + Right Borderless Accent-Bar Callouts (SLOW001)
-# ==============================================================================
-s = accent_fig(
-    'Xử lý an toàn khi đối tác chậm',
-    'Tình huống lỗi · SLOW001',
-    '05d-seq-timeout-recovery',
-    [
-        ('Không vội hủy khi EVN chậm', 'Mạng sang EVN nghẽn quá 5 giây thì chưa biết đối tác đã thu hay chưa, hủy vội dễ làm thất thoát tiền.'),
-        ('Giữ tiền và tự kiểm tra lại', 'Hệ thống chuyển đơn sang Đang xử lý, giữ nguyên khoản tạm giữ rồi tự hỏi lại EVN mỗi 30 giây.'),
-        ('Chốt duy nhất một kết quả', 'Khi đối tác phản hồi, hệ thống chốt trừ thật nếu EVN đã thu hoặc hoàn đủ tiền nếu hóa đơn chưa gạch.'),
-    ],
-    accent=AMBER,
-    width=8.18,
-)
-notes(s, (
-    'Tình huống hóc búa nhất trong thanh toán phân tán là SLOW001, khi mạng sang đối tác EVN bị nghẽn quá 5 giây và ngân hàng không biết đối tác đã thu tiền hay chưa. '
-    'Hệ thống tuyệt đối không tự ý hủy vội để tránh rủi ro khách vừa được gạch nợ vừa được hoàn tiền làm thất thoát ngân hàng. '
-    'Thay vào đó, giao dịch chuyển sang trạng thái Đang xử lý, giữ an toàn khoản tạm giữ rồi tiến trình nền tự động truy vấn lại EVN mỗi 30 giây — hoặc nhân viên bấm phục hồi ngay tại quầy — để chốt duy nhất một kết quả chuẩn xác.'
-))
-
-# ==============================================================================
-# SLIDE 10 — LAYOUT 3: Full-Width Big Diagram + Bottom 3-Column Strip (State Machine)
-# ==============================================================================
-s = wide_fig(
-    'Quy trình trạng thái khép kín',
-    'Vòng đời nghiệp vụ',
-    '06-state-saga-account',
-    [
-        ('Mọi giao dịch đều về đích', 'Dù mất mạng hay khởi động lại dịch vụ, đơn thanh toán luôn kết thúc ở Thành công hoặc Thất bại.'),
-        ('Chặn xử lý đè lên nhau', 'Mỗi bước chuyển chỉ hợp lệ khi khớp trạng thái hiện tại, tránh hai tiến trình cùng xử lý một đơn.'),
-        ('Đóng tài khoản an toàn', 'Tài khoản tạm khóa sẽ chặn mọi tiền ra vào và chỉ đóng hẳn khi số dư 0 đ, hết tạm giữ.'),
-    ],
-    accent=BLUE,
-)
-notes(s, (
-    'Để không có bất kỳ giao dịch nào bị treo lơ lửng hay bị hai tiến trình xử lý đè lên nhau, nhóm thiết kế máy trạng thái khép kín cho cả chuỗi Saga lẫn vòng đời tài khoản. '
-    'Mọi lệnh thanh toán dù gặp lỗi mạng hay tắt dịch vụ đột ngột cuối cùng đều phải đi tới đúng một trạng thái kết thúc là Thành công hoặc Thất bại. '
-    'Tương tự, tài khoản khách hàng có thể tạm khóa để chặn tiền ra vào khi nghi vấn, và chỉ được phép đóng hẳn khi số dư đã về 0 đồng và không còn khoản tạm giữ nào.'
-))
-
-# ==============================================================================
-# SLIDE 11 — LAYOUT 4: Left Diagram + Right Borderless Accent-Bar Callouts (RabbitMQ)
-# ==============================================================================
-s = accent_fig(
-    'Tách báo cáo để cô lập sự cố',
-    'Cô lập mảng báo cáo',
-    '05f-seq-report-isolation',
-    [
-        ('Chuyển tiền không chờ báo cáo', 'Ngay khi giao dịch thành công, hệ thống báo xong cho khách ngay và gửi sự kiện thống kê qua RabbitMQ.'),
-        ('Báo cáo tắt vẫn giao dịch mượt', 'Nếu dịch vụ Báo cáo bảo trì hoặc gặp lỗi, tin nhắn vẫn lưu bền trên hàng đợi và không làm gián đoạn.'),
-        ('Tự đọc bù không trùng dữ liệu', 'Khi Báo cáo hoạt động lại, toàn bộ tin tồn tự đồng bộ đủ dưới 30 giây và kiểm tra mã tránh trùng.'),
-    ],
-    accent=GREEN,
-    width=8.18,
-)
-notes(s, (
-    'Một lợi ích thiết thực khác của kiến trúc hướng dịch vụ thể hiện rõ ở cách tách rời phân hệ Báo cáo khỏi luồng chuyển tiền chính. '
-    'Ngay khi khách chuyển khoản thành công, dịch vụ Giao dịch trả kết quả tức thì và chỉ phát một sự kiện bất đồng bộ vào hàng đợi RabbitMQ. '
-    'Nhờ vậy, dù phân hệ Báo cáo có tạm dừng để bảo trì thì khách vẫn giao dịch bình thường, và ngay khi bật lại, toàn bộ tin tồn sẽ tự động được đọc bù đầy đủ dưới 30 giây mà không bị trùng dữ liệu.'
-))
-
-# ==============================================================================
-# SLIDE 12 — LAYOUT 3: Full-Width Big Diagram + Bottom 3-Column Strip (Docker)
-# ==============================================================================
-s = wide_fig(
-    'Hạ tầng 9 container Docker Compose',
-    'Đóng gói & triển khai',
-    '07-docker-deployment',
-    [
-        ('Khởi chạy trọn bộ một lệnh', 'Đóng gói đủ 9 container gồm web, Gateway, 5 dịch vụ, PostgreSQL và RabbitMQ chạy gọn trên máy 8 GB RAM.'),
-        ('Cô lập mạng nội bộ', 'Chỉ mở cổng truy cập cho giao diện web và API Gateway; 5 dịch vụ lõi cùng CSDL nằm kín bên trong.'),
-        ('Sẵn dữ liệu để kiểm thử', 'Khi khởi động tự tạo 5 CSDL, tài khoản khách hàng mẫu cùng các mã hóa đơn lỗi FAIL001 và SLOW001.'),
-    ],
-    accent=NAVY,
-)
-notes(s, (
-    'Về mặt triển khai, toàn bộ 9 thành phần của MiniBank được đóng gói gọn nhẹ trong một file Docker Compose để khởi chạy trọn bộ chỉ bằng một câu lệnh trên máy cá nhân 8 GB RAM. '
-    'Về an ninh mạng, hệ thống chỉ mở cổng ra ngoài cho giao diện Web và API Gateway, còn toàn bộ 5 dịch vụ xử lý nghiệp vụ và cơ sở dữ liệu nằm tách biệt trong mạng nội bộ. '
-    'Khi khởi động, hệ thống tự động nạp sẵn 5 sổ dữ liệu, tài khoản mẫu và các mã hóa đơn thử nghiệm như FAIL001, SLOW001 để sẵn sàng demo ngay.'
-))
-
-# ==============================================================================
-# SLIDE 13 — LAYOUT 5: Live UI Showcase — Customer Dashboard
-# ==============================================================================
-s = base('Dashboard khách hàng và dòng tiền', 'Demo khách hàng · Tổng quan')
-dashboard = UI / '02-customer-dashboard.png'
-picture(s, dashboard, 0.55, 1.32, 4.75, 5.50, frame=FRAME)
-
-text(s, 5.60, 1.30, 7.18, 0.34, 'Biểu đồ dòng tiền 14 ngày & hạn mức chuyển khoản', 15, NAVY, True)
-picture(s, dashboard, 5.60, 1.68, 7.18, 2.98, region=(263, 456, 1391, 968), frame=FRAME)
-
-# Highlighted Deep Navy Metric Anchor + 3 sharp borderless self-explanatory callouts
-box(s, 5.60, 4.84, 2.15, 2.02, NAVY)
-box(s, 5.60, 4.84, 0.06, 2.02, BLUE)
-text(s, 5.80, 5.06, 1.82, 0.58, '100 Tr/ngày', 21, MINT, True)
-text(s, 5.80, 5.72, 1.82, 0.96, 'Hạn mức chuyển khoản\ntheo dõi trực quan\ntheo ngày', 11.5, SLATE_LT, anchor=MSO_ANCHOR.TOP)
-
-dash_points = [
-    ('Tổng quan', 'Hiển thị tức thì số dư khả dụng, tổng thu chi trong tháng và tài khoản chính.'),
-    ('Dòng tiền', 'Biểu đồ 14 ngày tách rõ tiền vào và tiền ra để khách dễ theo dõi chi tiêu.'),
-    ('Đơn lỗi rõ', 'Hóa đơn EVN từ chối như FAIL001 báo Thất bại, khẳng định số dư nguyên vẹn.'),
-]
-for j, (head, body) in enumerate(dash_points):
-    track_point(head, body)
-    py = 4.84 + j * 0.69
-    box(s, 7.98, py + 0.06, 0.045, 0.54, BLUE)
-    text(s, 8.14, py + 0.02, 1.18, 0.60, head, 12.5, NAVY, True, fixed=True)
-    text(s, 9.38, py + 0.02, 3.40, 0.60, body, 12.5, BODY, fixed=True, line_mult=1.22)
-
-notes(s, (
-    'Bây giờ nhóm xin giới thiệu giao diện thực tế dành cho khách hàng trên MiniBank. '
-    'Ngay tại màn hình Dashboard chính, khách nắm trọn số dư khả dụng, tổng thu chi trong tháng, biểu đồ dòng tiền 14 ngày và thanh theo dõi hạn mức chuyển khoản 100 triệu đồng mỗi ngày. '
-    'Những hóa đơn bị đối tác từ chối như FAIL001 cũng hiển thị minh bạch trạng thái Thất bại để khách yên tâm rằng số dư của mình vẫn nguyên vẹn.'
-))
-
-# ==============================================================================
-# SLIDE 14 — LAYOUT 5: Live UI Showcase — Batch Transfer & Receipt
-# ==============================================================================
-s = base('Chuyển tiền theo lô và Biên lai số', 'Demo khách hàng · Tiện ích thực tế')
-
-# Left showcase: Batch Transfer
-text(s, 0.55, 1.30, 4.95, 0.34, 'Chuyển tiền theo lô nhiều người nhận', 16, NAVY, True)
-text(s, 5.55, 1.30, 2.10, 0.34, '2–5 người/lô', 14.5, BLUE, True, PP_ALIGN.RIGHT)
-picture(s, UI / '03-customer-batch-transfer.png', 0.55, 1.72, 7.10, 3.74,
-        region=(263, 247, 1398, 687), frame=FRAME)
-b1_head = 'Chống gửi trùng cho từng lệnh con'
-b1_body = 'Khách chuyển một lần cho 2–5 người nhận; mỗi lệnh con gắn khóa chống trùng riêng nên mạng yếu không bị trừ lặp.'
-track_point(b1_head, b1_body)
-box(s, 0.55, 5.66, 0.05, 1.18, BLUE)
-text(s, 0.74, 5.66, 6.90, 0.32, b1_head, 14.5, NAVY, True, anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.20)
-text(s, 0.74, 6.02, 6.90, 0.84, b1_body, 13.5, BODY, anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.26)
-
-# Right showcase: Digital Receipt
-text(s, 7.96, 1.30, 3.05, 0.34, 'Biên lai điện tử', 16, NAVY, True)
-text(s, 11.00, 1.30, 1.78, 0.34, 'Chuẩn in A4', 14.5, GREEN, True, PP_ALIGN.RIGHT)
-picture(s, UI / '06-customer-receipt.png', 7.96, 1.72, 4.82, 3.74,
-        region=(427, 63, 1011, 882), frame=FRAME)
-b2_head = 'Đầy đủ mã đối chiếu khi tra soát'
-b2_body = 'Xuất ngay biên lai chuẩn in A4 kèm mã giao dịch và mã X-Request-Id giúp nhân viên tra soát nhanh.'
-track_point(b2_head, b2_body)
-box(s, 7.96, 5.66, 0.05, 1.18, GREEN)
-text(s, 8.15, 5.66, 4.62, 0.32, b2_head, 14.5, NAVY, True, anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.20)
-text(s, 8.15, 6.02, 4.62, 0.84, b2_body, 13.5, BODY, anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.26)
-
-notes(s, (
-    'Bên cạnh chuyển khoản lẻ, khách hàng có thể thực hiện chuyển tiền theo lô cho từ 2 đến 5 người nhận trong cùng một thao tác, trong đó từng lệnh con vẫn có khóa chống trùng riêng để bảo đảm an toàn. '
-    'Sau mỗi giao dịch thành công, hệ thống xuất ngay biên lai điện tử hiển thị đầy đủ số tiền, mã giao dịch và mã truy vết X-Request-Id. '
-    'Khách có thể in biên lai chuẩn khổ A4 hoặc gửi mã truy vết này cho nhân viên ngân hàng khi cần tra soát sự cố.'
-))
-
-# ==============================================================================
-# SLIDE 15 — LAYOUT 5: Live UI Showcase — Staff SOA Ops Dashboard
-# ==============================================================================
-s = base('Màn hình vận hành cho nhân viên', 'Demo nhân viên · Giám sát SOA', compact=True)
-ops = UI / '09-staff-soa-ops.png'
-picture(s, ops, 0.55, 1.10, 6.46, 4.38, region=(248, 238, 1407, 1058), frame=FRAME)
-
-# Right top: Two crisp Deep Navy Metric Anchor tiles (9–15 ms & 167 ms)
-for idx, (val, lbl, accent_col) in enumerate([
-    ('9–15 ms', 'Độ trễ thực tế 5 dịch vụ', MINT),
-    ('167 ms', 'Hoàn tiền tự động FAIL001', WHITE),
-]):
-    tx = 7.30 + idx * 2.82
-    box(s, tx, 1.10, 2.66, 0.98, NAVY)
-    box(s, tx, 1.10, 0.055, 0.98, BLUE if idx == 0 else RED)
-    text(s, tx + 0.18, 1.18, 2.36, 0.48, val, 22, accent_col, True)
-    text(s, tx + 0.18, 1.68, 2.36, 0.34, lbl, 11, SLATE_LT)
-
-# Right middle: 3 borderless accent-bar callouts directly on white canvas
-accent_callouts(
-    s, 7.30, 2.24, 5.48, 3.24,
-    [
-        ('Giám sát sức khỏe 5 dịch vụ', 'Theo dõi trực tiếp độ trễ 9–15 ms và trạng thái đóng mở bộ ngắt mạch từng dịch vụ lõi.'),
-        ('Quan sát hàng đợi RabbitMQ', 'Hiển thị ngay số lượng sự kiện báo cáo đang chờ xử lý mà không cần mở công cụ kỹ thuật.'),
-        ('Theo dõi dấu vết và phục hồi', 'Xem rõ 4 bước hoàn tiền FAIL001 và bấm Chạy phục hồi ngay tại quầy khi có đơn chậm.'),
-    ],
-    accent=BLUE,
-    body_size=13.5,
-    head_size=14,
-    gap=0.14,
-    line_mult=1.24,
-)
-
-# Bottom full-width 4-step Saga trace strip
-text(s, 0.55, 5.62, 12.23, 0.28,
-     'Dấu vết 4 bước hoàn tiền của hóa đơn bị từ chối (FAIL001)', 13, NAVY, True)
-picture(s, ops, 0.55, 5.94, 12.23, 0.96, region=(290, 1339, 1378, 1407), frame=FRAME)
-
-notes(s, (
-    'Dành riêng cho nhân viên vận hành, màn hình Giám sát SOA cho phép quan sát tức thì độ trễ thực tế của cả 5 dịch vụ lõi chỉ từ 9 đến 15 mili-giây cùng trạng thái đóng mở của từng bộ ngắt mạch. '
-    'Nhân viên cũng thấy ngay số tin nhắn đang chờ xử lý trên hàng đợi RabbitMQ mà không cần mở công cụ kỹ thuật phức tạp. '
-    'Phía dưới màn hình hiển thị trọn vẹn dấu vết 4 bước hoàn tiền chỉ mất khoảng 167 mili-giây của hóa đơn FAIL001, kèm nút Chạy phục hồi ngay tại quầy cho các giao dịch bị chậm.'
-))
-
-# ==============================================================================
-# SLIDE 16 — LAYOUT 5: Dark-Navy KPI Proof Strip + Table + RabbitMQ Evidence
-# ==============================================================================
-s = base('Kết quả kiểm chứng thực tế', 'Kiểm thử hệ thống chạy thật')
-
-# Deep Navy Top KPI Strip (4 high-contrast anchors)
-box(s, 0.55, 1.24, 12.23, 1.34, NAVY)
-box(s, 0.55, 1.24, 0.07, 1.34, BLUE)
-kpis = [
-    ('20/20', WHITE, 'Lệnh rút đồng thời:\n10 qua, 10 thiếu tiền'),
-    ('0,063 s', MINT, 'Thời gian chuyển tiền\ncho 95% giao dịch'),
-    ('100%', MINT, 'Tổng tiền toàn hệ thống\nkhớp sau mọi bài thử'),
-    ('0 lỗi', WHITE, 'Kiểm thử tự động đạt\ntrên 10 màn hình web'),
-]
-kw = 12.16 / 4
-for j, (metric, mcol, desc) in enumerate(kpis):
-    kx = 0.62 + j * kw
-    if j:
-        box(s, kx, 1.42, 0.012, 0.98, NAVY_RULE)
-    text(s, kx + 0.22, 1.34, kw - 0.36, 0.58, metric, 27, mcol, True)
-    text(s, kx + 0.22, 1.96, kw - 0.36, 0.56, desc, 11.5, SLATE_LT, anchor=MSO_ANCHOR.TOP)
-
-# Bottom Left: Clean white self-explanatory verification table
-verify_rows = [
-    ('20 lệnh rút cùng giây', 'Đủ 10 lệnh: đúng 10 lệnh qua, 10 lệnh thiếu tiền, số dư về 0 đ.'),
-    ('Bấm gửi lặp khi lag', 'Gửi lại nhiều lần chung khóa chống trùng, chỉ trừ tiền đúng 1 lần.'),
-    ('EVN từ chối hóa đơn', 'Mã lỗi FAIL001 tự nhả tạm giữ, trả đủ 300.000 đ trong 0,17 giây.'),
-    ('Tắt Báo cáo / Hóa đơn', 'Cổng vào tự ngắt mạch phân hệ lỗi; khách vẫn chuyển khoản mượt.'),
-    ('Tắt giữa giao dịch', 'Bật lại tiến trình tự kiểm tra đối tác và chốt đúng một kết quả.'),
-    ('Đối chiếu 5 CSDL', 'Sau 14 kịch bản: tổng tiền toàn ngân hàng khớp 100%, không lệch đồng.'),
-]
-for k_lbl, k_res in verify_rows:
-    track_point(k_lbl, k_res)
-table(s, 0.55, 2.76, 6.72, ['TÌNH HUỐNG KIỂM THỬ', 'KẾT QUẢ KIỂM CHỨNG THỰC TẾ'], verify_rows,
-      [0.33, 0.67], rh=0.62, th=0.38, font_size=12)
-
-# Bottom Right: Tight RabbitMQ Proof Crop + crisp borderless self-explanatory caption
-text(s, 7.52, 2.76, 5.26, 0.32, 'Bằng chứng hàng đợi sự kiện RabbitMQ', 15, NAVY, True)
-picture(s, UI / '10-rabbitmq-management.png', 7.52, 3.16, 5.26, 2.24,
-        region=(35, 138, 655, 379), frame=FRAME)
-rmq_head = 'Không thất lạc sự kiện báo cáo'
-rmq_body = 'Hàng đợi report.events tiếp nhận và xử lý sạch mọi sự kiện sau toàn bộ 14 kịch bản mà không trùng dữ liệu.'
-track_point(rmq_head, rmq_body)
-box(s, 7.52, 5.60, 0.05, 1.24, GREEN)
-text(s, 7.72, 5.60, 5.06, 0.32, rmq_head, 14, NAVY, True, anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.20)
-text(s, 7.72, 5.96, 5.06, 0.90, rmq_body, 13.5, BODY, anchor=MSO_ANCHOR.TOP, fixed=True, line_mult=1.26)
-
-notes(s, (
-    'Nhóm đã chạy bộ kiểm thử tự động trực tiếp trên hệ thống triển khai thật để kiểm chứng toàn bộ kịch bản rủi ro. '
-    'Khi gửi 20 lệnh rút tiền đồng thời từ một tài khoản, hệ thống cho qua đúng 10 lệnh và từ chối 10 lệnh thiếu tiền, với độ trễ p95 chỉ đạt 0,063 giây và tuyệt đối không âm số dư. '
-    'Sau mọi bài thử tắt đột ngột phân hệ Báo cáo, Thanh toán hay giả lập đối tác từ chối, tổng tiền trên cả 5 cơ sở dữ liệu vẫn khớp 100% và hàng đợi RabbitMQ xử lý sạch không rơi một sự kiện nào.'
-))
-
-# ==============================================================================
-# SLIDE 17 — LAYOUT 5: Team Table + Deep Navy Closing Banner
-# ==============================================================================
-s = base('Phân công nhóm 23Nh11', 'Nhóm 23Nh11', preserve_case=True)
-for m_name, _, m_role in team:
-    track_point(m_name, m_role)
-table(s, 0.55, 1.44, 12.23,
-      ['THÀNH VIÊN', 'MSSV', 'PHẦN NGHIỆP VỤ & KỸ THUẬT PHỤ TRÁCH'],
-      team, [0.24, 0.14, 0.62], rh=0.62, th=0.42, font_size=13.5)
-
-box(s, 0.55, 5.24, 12.23, 1.54, NAVY)
-box(s, 0.55, 5.24, 0.07, 1.54, BLUE)
-text(s, 0.88, 5.38, 11.55, 0.48, 'Cảm ơn Thầy và các bạn đã lắng nghe', 22, WHITE, True, line_mult=1.20)
-text(s, 0.88, 5.88, 11.55, 0.34, 'Xin mời chuyển sang phần Demo trực tiếp & Hỏi đáp', 14, SLATE_LT)
-
-# Pure #FFFFFF GitHub & Demo links using shape-level click_action (zero blue hyperlink override)
-for lx, lw, label, url in [
-    (0.88, 7.20, 'GitHub · github.com/PBL6-cur-management/mini-banking-system',
-     'https://github.com/PBL6-cur-management/mini-banking-system'),
-    (8.45, 3.98, 'Demo · http://localhost:8080',
-     'http://localhost:8080'),
-]:
-    link_shape = text(s, lx, 6.32, lw, 0.32, label, 12.5, WHITE, True)
-    link_shape.click_action.hyperlink.address = url
-
-notes(s, (
-    'Trên đây là bảng phân công công việc cụ thể của năm thành viên nhóm 23Nh11 từ kiến trúc tổng thể, API Gateway, xử lý đồng thời tài khoản, Saga thanh toán hóa đơn đến hàng đợi báo cáo và giao diện web. '
-    'Em xin chân thành cảm ơn Thầy và các bạn đã theo dõi bài trình bày của nhóm. '
-    'Ngay sau đây, nhóm xin phép chuyển sang phần Demo trực tiếp trên hệ thống MiniBank tại localhost:8080 và rất mong nhận được câu hỏi góp ý từ Thầy và các bạn.'
-))
-
-
-def verify(path):
-    shadow_count = 0
-    with ZipFile(path) as archive:
-        assert archive.testzip() is None
-        for name in archive.namelist():
-            if name.startswith('ppt/slides/slide') and name.endswith('.xml'):
-                xml = archive.read(name).decode('utf-8', errors='ignore')
-                if 'outerShdw' in xml or 'innerShdw' in xml:
-                    shadow_count += 1
-    assert shadow_count == 0, f'Found shadows in {shadow_count} slides!'
-
-    reopened = Presentation(path)
-    assert len(reopened.slides) == 17
-    assert len(slide_titles) == 17
-    for idx, t in slide_titles:
-        assert ':' not in t, f'Slide {idx} title contains colon: {t}'
-
-    actual = []
-    notes_count = 0
-    overflow_count = 0
-    for i, slide in enumerate(reopened.slides, 1):
-        if slide.has_notes_slide and slide.notes_slide.notes_text_frame.text.strip():
-            notes_count += 1
-        for shape in slide.shapes:
-            if not (shape.left >= 0 and shape.top >= 0 and
-                    shape.left + shape.width <= reopened.slide_width + 2 and
-                    shape.top + shape.height <= reopened.slide_height + 2):
-                overflow_count += 1
-            if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
-                iw, ih = shape.image.size
-                assert abs(shape.width / shape.height / (iw / ih) - 1) < 0.00001
-                actual.append((i, shape.name, sha256(shape.image.blob).digest()))
-
-    assert actual == expected_images
-    assert Counter(i for i, _, _ in actual) == Counter([*range(3, 13), 13, 13, 14, 14, 15, 15, 16])
-    assert notes_count == 17, f'Expected 17 speaker notes, got {notes_count}'
-    assert overflow_count == 0, f'Found {overflow_count} overflowing shapes!'
-    min_slack = min(m[7] for m in text_metrics)
-    assert min_slack >= 0.15, f'Text block has < 15% vertical slack: {min_slack:.1%}'
-    max_wc = max(wc for _, _, _, wc in body_points)
-    assert max_wc <= 26, f'Body point exceeded 26 words: {max_wc}'
-    print(
-        f'{len(reopened.slides)} slides | {len(actual)} embedded image placements | '
-        f'0 missing images | 100% aspect-ratio preservation | {notes_count} speaker notes | '
-        f'{shadow_count} shadows | {overflow_count} text overflow | '
-        f'min vertical slack {min_slack:.1%} | max body point {max_wc} words | {path.stat().st_size:,} bytes'
+        shp.line.fill.background()
+    return shp
+
+
+def _add_hline(slide, x: float, y: float, w: float, color: str = RULE, height_in: float = 0.011):
+    """Crisp flat horizontal hairline (0.75 pt ≈ 0.0104 in)."""
+    return _add_rect(slide, x, y, w, height_in, fill=color, stroke=None)
+
+
+def _add_textbox(
+    slide,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    text: str,
+    size: float = 13.5,
+    color: str = BODY,
+    bold: bool = False,
+    semibold: bool = False,
+    align=PP_ALIGN.LEFT,
+    anchor=MSO_ANCHOR.TOP,
+    line_mult: float = 1.25,
+    slide_idx: int = 0,
+    label: str = "text",
+):
+    _verify_fit(slide_idx, label, w, h, [(text, size, bold, semibold, line_mult, 0.0)])
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tb.shadow.inherit = False
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.auto_size = MSO_AUTO_SIZE.NONE
+    tf.vertical_anchor = anchor
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+
+    lines = text.split("\n")
+    for idx, line in enumerate(lines):
+        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+        p.alignment = align
+        p.line_spacing = Pt(size * line_mult)
+        p.space_before = Pt(0)
+        p.space_after = Pt(0)
+        run = p.add_run()
+        run.text = line
+        _style_run(run, size, color=color, bold=bold, semibold=semibold)
+    return tb
+
+
+def _add_chrome(slide, slide_num: int, title: str) -> None:
+    """Standard minimalist header & footer for content slides 2..15."""
+    assert ":" not in title, f"Title must not contain colon: {title}"
+    _add_textbox(
+        slide,
+        M_X,
+        0.38,
+        CONTENT_W,
+        0.55,
+        title,
+        size=24,
+        color=INK,
+        bold=True,
+        align=PP_ALIGN.LEFT,
+        anchor=MSO_ANCHOR.MIDDLE,
+        line_mult=1.12,
+        slide_idx=slide_num,
+        label="title",
+    )
+    # Full-width hairline at y=1.05" + short 0.85" royal-blue highlight on the left
+    _add_hline(slide, M_X, 1.05, CONTENT_W, color=RULE, height_in=0.011)
+    _add_hline(slide, M_X, 1.042, 0.85, color=BLUE, height_in=0.026)
+
+    # Footer hairline at y=7.02"
+    _add_hline(slide, M_X, 7.02, CONTENT_W, color=RULE, height_in=0.011)
+    _add_textbox(
+        slide,
+        M_X,
+        7.09,
+        8.50,
+        0.28,
+        "MiniBank · Kiến Trúc Hướng Dịch Vụ · Nhóm 23Nh11",
+        size=9,
+        color=MUTED,
+        align=PP_ALIGN.LEFT,
+        anchor=MSO_ANCHOR.MIDDLE,
+        slide_idx=slide_num,
+        label="footer-left",
+    )
+    _add_textbox(
+        slide,
+        W - M_X - 1.20,
+        7.09,
+        1.20,
+        0.28,
+        f"{slide_num} / 15",
+        size=9,
+        color=BLUE,
+        bold=True,
+        align=PP_ALIGN.RIGHT,
+        anchor=MSO_ANCHOR.MIDDLE,
+        slide_idx=slide_num,
+        label="footer-right",
     )
 
 
-if __name__ == '__main__':
-    deck.core_properties.title = 'Hệ thống Ngân hàng số MiniBank'
-    deck.core_properties.author = 'Nhóm 23Nh11'
-    deck.save(OUTPUT)
-    verify(OUTPUT)
+def _set_notes(slide, notes_text: str) -> None:
+    notes_slide = slide.notes_slide
+    tf = notes_slide.notes_text_frame
+    tf.clear()
+    for idx, para_txt in enumerate(notes_text.strip().split("\n")):
+        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+        run = p.add_run()
+        run.text = para_txt
+        rPr = run._r.get_or_add_rPr()
+        rPr.set("lang", "vi-VN")
+        rPr.set("noProof", "1")
+
+
+def _pil_to_bytes(im: Image.Image) -> BytesIO:
+    buf = BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    buf.seek(0)
+    return buf
+
+
+def _trim_white_margin(path: Path, pad_px: int = 10) -> Image.Image:
+    im = Image.open(path).convert("RGB")
+    bg = Image.new("RGB", im.size, (255, 255, 255))
+    diff = ImageChops.difference(im, bg)
+    bbox = diff.getbbox()
+    if not bbox:
+        return im
+    x0 = max(0, bbox[0] - pad_px)
+    y0 = max(0, bbox[1] - pad_px)
+    x1 = min(im.width, bbox[2] + pad_px)
+    y1 = min(im.height, bbox[3] + pad_px)
+    return im.crop((x0, y0, x1, y1))
+
+
+def _add_image_fit(
+    slide,
+    img_source: Path | Image.Image,
+    x: float,
+    y: float,
+    max_w: float,
+    max_h: float,
+    align_h: str = "center",
+    align_v: str = "middle",
+    frame: bool = False,
+    trim_white: bool = False,
+):
+    """Place an image inside (x, y, max_w, max_h) with 100% aspect-ratio preservation."""
+    global expected_picture_count
+    if isinstance(img_source, Path):
+        assert img_source.exists(), f"Missing image: {img_source}"
+        im = _trim_white_margin(img_source) if trim_white else Image.open(img_source)
+    else:
+        im = img_source
+
+    iw, ih = im.size
+    ratio = iw / ih
+    box_ratio = max_w / max_h
+    if ratio >= box_ratio:
+        draw_w = max_w
+        draw_h = max_w / ratio
+    else:
+        draw_h = max_h
+        draw_w = max_h * ratio
+
+    if align_h == "left":
+        px = x
+    elif align_h == "right":
+        px = x + (max_w - draw_w)
+    else:
+        px = x + (max_w - draw_w) / 2
+
+    if align_v == "top":
+        py = y
+    elif align_v == "bottom":
+        py = y + (max_h - draw_h)
+    else:
+        py = y + (max_h - draw_h) / 2
+
+    stream = _pil_to_bytes(im)
+    pic = slide.shapes.add_picture(stream, Inches(px), Inches(py), Inches(draw_w), Inches(draw_h))
+    pic.shadow.inherit = False
+    if frame:
+        pic.line.color.rgb = rgb(RULE)
+        pic.line.width = Pt(0.75)
+    expected_picture_count += 1
+    return (px, py, draw_w, draw_h)
+
+
+def _add_right_points(
+    slide,
+    slide_idx: int,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    items: list[tuple[str, str]],
+    heading_size: float = 14.0,
+    body_size: float = 13.5,
+    gap_after_item_pt: float = 16.0,
+    numbered: bool = True,
+    anchor=MSO_ANCHOR.MIDDLE,
+) -> None:
+    """Clean borderless vertical commentary list (NO box, NO vertical bar)."""
+    blocks: list[tuple[str, float, bool, bool, float, float]] = []
+    for idx, (head, body) in enumerate(items):
+        prefix = f"{idx + 1}. " if numbered else ""
+        blocks.append((f"{prefix}{head}", heading_size, True, False, 1.20, 4.0))
+        after = gap_after_item_pt if idx < len(items) - 1 else 0.0
+        blocks.append((body, body_size, False, False, 1.28, after))
+    _verify_fit(slide_idx, "right-points", w, h, blocks)
+
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tb.shadow.inherit = False
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.auto_size = MSO_AUTO_SIZE.NONE
+    tf.vertical_anchor = anchor
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+
+    first = True
+    for idx, (head, body) in enumerate(items):
+        p_head = tf.paragraphs[0] if first else tf.add_paragraph()
+        first = False
+        p_head.alignment = PP_ALIGN.LEFT
+        p_head.line_spacing = Pt(heading_size * 1.20)
+        p_head.space_before = Pt(0)
+        p_head.space_after = Pt(4)
+        r_h = p_head.add_run()
+        r_h.text = f"{idx + 1}. {head}" if numbered else head
+        _style_run(r_h, heading_size, color=BLUE, bold=True)
+
+        p_body = tf.add_paragraph()
+        p_body.alignment = PP_ALIGN.LEFT
+        p_body.line_spacing = Pt(body_size * 1.28)
+        p_body.space_before = Pt(0)
+        p_body.space_after = Pt(gap_after_item_pt if idx < len(items) - 1 else 0)
+        r_b = p_body.add_run()
+        r_b.text = body
+        _style_run(r_b, body_size, color=BODY, bold=False)
+
+
+def _add_bottom_3cols(
+    slide,
+    slide_idx: int,
+    cols: list[tuple[str, str]],
+    top_y: float = 5.36,
+    height_in: float = 1.50,
+) -> None:
+    """Three clean borderless bottom columns with a thin top #E5E7EB hairline."""
+    _add_hline(slide, M_X, top_y, CONTENT_W, color=RULE, height_in=0.011)
+    gap = 0.42
+    col_w = (CONTENT_W - 2 * gap) / 3.0
+    text_y = top_y + 0.14
+    text_h = height_in - 0.14
+
+    for idx, (head, body) in enumerate(cols):
+        cx = M_X + idx * (col_w + gap)
+        blocks = [
+            (f"{idx + 1}. {head}", 13.5, True, False, 1.18, 4.0),
+            (body, 12.5, False, False, 1.24, 0.0),
+        ]
+        _verify_fit(slide_idx, f"bottom-col-{idx+1}", col_w, text_h, blocks)
+
+        tb = slide.shapes.add_textbox(Inches(cx), Inches(text_y), Inches(col_w), Inches(text_h))
+        tb.shadow.inherit = False
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.auto_size = MSO_AUTO_SIZE.NONE
+        tf.vertical_anchor = MSO_ANCHOR.TOP
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+
+        p_h = tf.paragraphs[0]
+        p_h.line_spacing = Pt(13.5 * 1.18)
+        p_h.space_before = Pt(0)
+        p_h.space_after = Pt(4)
+        rh = p_h.add_run()
+        rh.text = f"{idx + 1}. {head}"
+        _style_run(rh, 13.5, color=BLUE, bold=True)
+
+        p_b = tf.add_paragraph()
+        p_b.line_spacing = Pt(12.5 * 1.24)
+        p_b.space_before = Pt(0)
+        p_b.space_after = Pt(0)
+        rb = p_b.add_run()
+        rb.text = body
+        _style_run(rb, 12.5, color=BODY, bold=False)
+
+
+def _clear_table_style(tbl) -> None:
+    """Use PowerPoint's No Style / No Grid table style so exact #E5E7EB borders render cleanly."""
+    tblPr = tbl._tbl.tblPr
+    style_el = tblPr.find(qn("a:tableStyleId"))
+    if style_el is None:
+        style_el = etree.SubElement(tblPr, qn("a:tableStyleId"))
+    style_el.text = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"
+    for attr in ("firstRow", "bandRow", "lastRow", "firstCol", "lastCol", "bandCol"):
+        tblPr.set(attr, "0")
+
+
+def _set_cell_borders(cell, color_hex: str = RULE, width_pt: float = 0.75) -> None:
+    """Insert a:lnL/R/T/B in strict OOXML schema order (before fill elements)."""
+    tcPr = cell._tc.get_or_add_tcPr()
+    w_emu = str(int(width_pt * 12700))
+    sides = ("lnL", "lnR", "lnT", "lnB")
+    for side in sides:
+        old = tcPr.find(qn(f"a:{side}"))
+        if old is not None:
+            tcPr.remove(old)
+    for idx, side in enumerate(sides):
+        ln = etree.Element(qn(f"a:{side}"), w=w_emu, cap="flat", cmpd="sng", algn="ctr")
+        sf = etree.SubElement(ln, qn("a:solidFill"))
+        etree.SubElement(sf, qn("a:srgbClr"), val=color_hex)
+        etree.SubElement(ln, qn("a:prstDash"), val="solid")
+        tcPr.insert(idx, ln)
+
+
+def _style_table_cell(
+    cell,
+    text: str,
+    size_pt: float,
+    color: str,
+    fill: str,
+    bold: bool = False,
+    align=PP_ALIGN.LEFT,
+    pad_lr: float = 0.12,
+    pad_tb: float = 0.06,
+    border_color: str = RULE,
+) -> None:
+    cell.fill.solid()
+    cell.fill.fore_color.rgb = rgb(fill)
+    cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+    cell.margin_left = Inches(pad_lr)
+    cell.margin_right = Inches(pad_lr)
+    cell.margin_top = Inches(pad_tb)
+    cell.margin_bottom = Inches(pad_tb)
+    _set_cell_borders(cell, color_hex=border_color, width_pt=0.75)
+
+    tf = cell.text_frame
+    tf.word_wrap = True
+    tf.auto_size = MSO_AUTO_SIZE.NONE
+    p = tf.paragraphs[0]
+    p.alignment = align
+    p.line_spacing = Pt(size_pt * 1.22)
+    p.space_before = Pt(0)
+    p.space_after = Pt(0)
+    run = p.add_run()
+    run.text = text
+    _style_run(run, size_pt, color=color, bold=bold)
+
+
+def _build_ops_top_composite() -> Image.Image:
+    """Crisp composite from 09-staff-soa-ops.png: 5 services + RabbitMQ card + recovery bar."""
+    src = Image.open(UI / "09-staff-soa-ops.png").convert("RGB")
+    matrix = src.crop((238, 232, 1416, 724))      # 1178 x 492 (+6 px top air above heading)
+    rec_bar = src.crop((238, 972, 1416, 1066))    # 1178 x 94  (+17 px bottom air under button)
+    sep_h = 10
+    out = Image.new("RGB", (matrix.width, matrix.height + sep_h + rec_bar.height), (255, 255, 255))
+    out.paste(matrix, (0, 0))
+    draw = ImageDraw.Draw(out)
+    line_y = matrix.height + sep_h // 2
+    draw.line([(24, line_y), (matrix.width - 24, line_y)], fill=(229, 231, 235), width=2)
+    out.paste(rec_bar, (0, matrix.height + sep_h))
+    return out
+
+
+def _build_saga_strip() -> Image.Image:
+    """Restore top half of the 4 CSS-clipped timeline dots with symmetric padding."""
+    src = Image.open(UI / "09-staff-soa-ops.png").convert("RGB")
+    # Restore top half of the 4 CSS-clipped timeline dots by vertical mirror of y=1343..1348 -> 1337..1342
+    for x0, x1 in ((309, 325), (575, 591), (841, 857), (1107, 1123)):
+        bottom_half = src.crop((x0, 1343, x1, 1349)).transpose(Image.FLIP_TOP_BOTTOM)
+        src.paste(bottom_half, (x0, 1337))
+    # Symmetric 12 px top padding (1305-12=1293) and 12 px bottom padding (1478+12=1490)
+    core = src.crop((276, 1293, 1380, 1490))  # 1104 x 197
+    # Pad 24 px matching card tint left & right so ratio = 1152/197 = 5.8477 -> renders full 12.133" x 2.075"
+    pad_x = 24
+    out = Image.new("RGB", (core.width + 2 * pad_x, core.height), (247, 249, 253))
+    out.paste(core, (pad_x, 0))
+    return out
+
+
+def _build_rabbitmq_crop() -> Image.Image:
+    """Stitched RabbitMQ Management crop removing the empty Pagination bar."""
+    src = Image.open(UI / "10-rabbitmq-management.png").convert("RGB")
+    header = src.crop((16, 14, 932, 186))         # 916 x 172 (Logo + Tabs + Queues / All queues (1))
+    table = src.crop((16, 286, 932, 378))         # 916 x 92  (report.events table row)
+    gap_h = 10
+    out = Image.new("RGB", (header.width, header.height + gap_h + table.height), (255, 255, 255))
+    out.paste(header, (0, 0))
+    out.paste(table, (0, header.height + gap_h))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Slide Builders (1..15)
+# ---------------------------------------------------------------------------
+def build_slide_01(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    # Thin 0.08" royal-blue accent stripe flush along the very top edge (y=0)
+    _add_rect(s, 0.0, 0.0, W, 0.08, fill=BLUE)
+
+    # Official DUT IT Faculty logo (0.95" x 0.95", top centered y=0.55")
+    _add_image_fit(
+        s,
+        ASSETS / "dut-it-logo.png",
+        (W - 0.95) / 2,
+        0.55,
+        0.95,
+        0.95,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+    )
+
+    # Centered school header (11 pt, #4B5563)
+    _add_textbox(
+        s,
+        1.5,
+        1.64,
+        W - 3.0,
+        0.54,
+        "TRƯỜNG ĐẠI HỌC BÁCH KHOA — ĐẠI HỌC ĐÀ NẴNG\nKHOA CÔNG NGHỆ THÔNG TIN",
+        size=11,
+        color=SCHOOL,
+        semibold=True,
+        align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE,
+        line_mult=1.32,
+        slide_idx=1,
+        label="cover-school",
+    )
+
+    # Main Title (34 pt bold #111827, centered)
+    _add_textbox(
+        s,
+        1.0,
+        2.36,
+        W - 2.0,
+        0.72,
+        "Hệ thống Ngân hàng số MiniBank",
+        size=34,
+        color=INK,
+        bold=True,
+        align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE,
+        line_mult=1.12,
+        slide_idx=1,
+        label="cover-title",
+    )
+
+    # Course & Class (16 pt semibold #1D4ED8, centered)
+    _add_textbox(
+        s,
+        1.5,
+        3.18,
+        W - 3.0,
+        0.44,
+        "Môn học: Kiến Trúc Hướng Dịch Vụ · Lớp 23Nh11",
+        size=16,
+        color=BLUE,
+        semibold=True,
+        align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE,
+        slide_idx=1,
+        label="cover-course",
+    )
+
+    # Instructor (14 pt, #374151, centered)
+    _add_textbox(
+        s,
+        1.5,
+        3.72,
+        W - 3.0,
+        0.42,
+        "Giảng viên hướng dẫn: Đồng Ngọc Nguyên Thịnh",
+        size=14,
+        color=BODY,
+        align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE,
+        slide_idx=1,
+        label="cover-instructor",
+    )
+
+    # Thin centered hairline #E5E7EB (x=2.2..11.13, y=4.55")
+    _add_hline(s, 2.20, 4.55, 11.13 - 2.20, color=RULE, height_in=0.011)
+
+    # Clean centered 5-student block (3 on row 1 + 2 on row 2, 12.5 pt bold name + #6B7280 MSSV)
+    rows = [
+        [
+            ("Nguyễn Thanh Hiếu", "102230239"),
+            ("Nguyễn Tạ Đình Việt", "102230277"),
+            ("Nguyễn Mạnh Kiên", "102230248"),
+        ],
+        [
+            ("Nguyễn Văn Tiến", "102230271"),
+            ("Lương Công Khánh", "102230246"),
+        ],
+    ]
+    tb = s.shapes.add_textbox(Inches(0.80), Inches(4.82), Inches(W - 1.60), Inches(1.18))
+    tb.shadow.inherit = False
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.auto_size = MSO_AUTO_SIZE.NONE
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+
+    for r_idx, row in enumerate(rows):
+        p = tf.paragraphs[0] if r_idx == 0 else tf.add_paragraph()
+        p.alignment = PP_ALIGN.CENTER
+        p.line_spacing = Pt(12.5 * 1.45)
+        p.space_before = Pt(0)
+        p.space_after = Pt(10 if r_idx == 0 else 0)
+        for m_idx, (name, mssv) in enumerate(row):
+            if m_idx > 0:
+                sep = p.add_run()
+                sep.text = "   ·   "
+                _style_run(sep, 12.5, color=MUTED, bold=False)
+            rn = p.add_run()
+            rn.text = name
+            _style_run(rn, 12.5, color=INK, bold=True)
+            rm = p.add_run()
+            rm.text = f" – {mssv}"
+            _style_run(rm, 12.5, color=MUTED, bold=False)
+
+    # Bottom centered date (11.5 pt, #6B7280, y=6.55")
+    _add_textbox(
+        s,
+        2.0,
+        6.55,
+        W - 4.0,
+        0.38,
+        "Đà Nẵng, tháng 12 năm 2026",
+        size=11.5,
+        color=MUTED,
+        align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE,
+        slide_idx=1,
+        label="cover-date",
+    )
+
+    _set_notes(
+        s,
+        "Kính chào Thầy Đồng Ngọc Nguyên Thịnh và các bạn lớp 23Nh11. "
+        "Hôm nay nhóm chúng em gồm năm thành viên: Nguyễn Thanh Hiếu, Nguyễn Tạ Đình Việt, "
+        "Nguyễn Mạnh Kiên, Nguyễn Văn Tiến và Lương Công Khánh xin trình bày đồ án môn học "
+        "Kiến Trúc Hướng Dịch Vụ với đề tài Hệ thống Ngân hàng số MiniBank. "
+        "Trong phần trình bày này, nhóm sẽ đi từ bài toán nghiệp vụ, kiến trúc dịch vụ và hạ tầng triển khai Docker, "
+        "đến các cơ chế bảo toàn dữ liệu tài chính, demo giao diện trực tiếp và kết quả kiểm thử thực tế.",
+    )
+
+
+def build_slide_02(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 2, "Bài toán và phạm vi chức năng")
+
+    _add_image_fit(
+        s,
+        DIAG / "00-usecase-minibank.png",
+        M_X,
+        1.28,
+        8.35,
+        5.50,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+        trim_white=True,
+    )
+    _add_right_points(
+        s,
+        2,
+        M_X + 8.60,
+        1.28,
+        CONTENT_W - 8.60,
+        5.50,
+        [
+            (
+                "Khách hàng cá nhân",
+                "Mở tài khoản thanh toán, chuyển tiền đơn hoặc theo lô, đóng hóa đơn điện nước và xem dòng tiền 14 ngày.",
+            ),
+            (
+                "Nhân viên ngân hàng",
+                "Nạp rút tiền mặt tại quầy có chống trùng phiếu, khóa tài khoản khi cần và theo dõi toàn bộ giao dịch hệ thống.",
+            ),
+            (
+                "Mục tiêu thiết kế",
+                "Giữ số dư chính xác tuyệt đối khi nhiều giao dịch diễn ra cùng lúc và cô lập lỗi giữa các dịch vụ.",
+            ),
+        ],
+    )
+    _set_notes(
+        s,
+        "MiniBank mô phỏng một hệ thống ngân hàng số phục vụ hai nhóm người dùng chính. "
+        "Khách hàng cá nhân có thể mở tài khoản thanh toán, chuyển khoản đơn hoặc theo lô, đóng tiền điện nước và xem báo cáo dòng tiền 14 ngày. "
+        "Nhân viên ngân hàng thực hiện nạp rút tại quầy có chống trùng phiếu, quản lý khóa tài khoản và giám sát toàn bộ giao dịch. "
+        "Trọng tâm thiết kế của nhóm là bảo toàn số dư chính xác tuyệt đối khi có nhiều yêu cầu đồng thời và cô lập sự cố để một dịch vụ lỗi không kéo sập toàn hệ thống.",
+    )
+
+
+def build_slide_03(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 3, "Kiến trúc tổng thể hệ thống")
+
+    _add_image_fit(
+        s,
+        DIAG / "02-c4-container.png",
+        (W - 11.60) / 2,
+        1.18,
+        11.60,
+        4.14,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+        trim_white=True,
+    )
+    _add_bottom_3cols(
+        s,
+        3,
+        [
+            (
+                "Một cổng vào chung",
+                "Mọi yêu cầu từ web khách hàng và nhân viên đều qua API Gateway để xác thực, định tuyến.",
+            ),
+            (
+                "Năm dịch vụ độc lập",
+                "Tách rời hoàn toàn Định danh, Tài khoản, Giao\u00A0dịch, Hóa đơn và Báo cáo để cô lập lỗi.",
+            ),
+            (
+                "Hai kênh giao tiếp",
+                "Giao dịch tiền gọi đồng bộ để trả kết quả ngay; báo cáo đẩy bất đồng bộ qua RabbitMQ.",
+            ),
+        ],
+        top_y=5.50,
+        height_in=1.40,
+    )
+    _set_notes(
+        s,
+        "Sơ đồ C4 Container thể hiện cấu trúc tổng thể của MiniBank. "
+        "Toàn bộ lưu lượng từ ứng dụng web đều đi qua duy nhất một API Gateway để kiểm tra phiên đăng nhập và định tuyến. "
+        "Phía sau là năm dịch vụ độc lập gồm Định danh, Tài khoản, Giao dịch, Hóa đơn và Báo cáo. "
+        "Các thao tác ảnh hưởng trực tiếp tới tiền được gọi đồng bộ để trả kết quả ngay cho khách hàng, trong khi sự kiện phục vụ thống kê được đẩy bất đồng bộ qua hàng đợi RabbitMQ.",
+    )
+
+
+def build_slide_04(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 4, "Kiến trúc triển khai Docker Compose")
+
+    _add_image_fit(
+        s,
+        DIAG / "07-docker-deployment.png",
+        (W - 11.60) / 2,
+        1.18,
+        11.60,
+        4.14,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+        trim_white=True,
+    )
+    _add_bottom_3cols(
+        s,
+        4,
+        [
+            (
+                "Khởi chạy một lệnh",
+                "Đóng gói trọn bộ 9 container gồm web, Gateway, 5 dịch vụ, PostgreSQL và RabbitMQ chạy ổn định trên máy 8 GB RAM.",
+            ),
+            (
+                "Ẩn toàn bộ mạng nội bộ",
+                "Chỉ mở cổng Web (:8080), Gateway (:3000) và quản trị MQ (:15672); 5 dịch vụ lõi và CSDL ẩn bên trong.",
+            ),
+            (
+                "Tự khởi tạo dữ liệu mẫu",
+                "Khi bật container lần đầu, hệ thống tự tạo 5\u00A0CSDL, hàng đợi RabbitMQ cùng tài khoản và hóa đơn mẫu.",
+            ),
+        ],
+        top_y=5.50,
+        height_in=1.40,
+    )
+    _set_notes(
+        s,
+        "Toàn bộ hệ thống MiniBank được đóng gói thành chín container và khởi chạy chỉ với một lệnh Docker Compose duy nhất, chạy nhẹ nhàng trên máy tính 8 GB RAM. "
+        "Để bảo vệ mạng nội bộ, nhóm chỉ mở ra ngoài cổng Web 8080, API Gateway 3000 và giao diện quản trị RabbitMQ 15672 phục vụ theo dõi vận hành; toàn bộ năm dịch vụ lõi, PostgreSQL và kênh AMQP chỉ trao đổi bên trong mạng nội bộ Docker. "
+        "Ngay lần chạy đầu tiên, các kịch bản khởi tạo tự động tạo đủ năm cơ sở dữ liệu, hàng đợi bền vững và dữ liệu tài khoản, hóa đơn mẫu sẵn sàng cho việc demo.",
+    )
+
+
+def build_slide_05(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 5, "Phân tách 5 cơ sở dữ liệu độc lập")
+
+    _add_image_fit(
+        s,
+        DIAG / "04-db-per-service-erd.png",
+        M_X,
+        1.25,
+        8.30,
+        5.55,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+        trim_white=True,
+    )
+    _add_right_points(
+        s,
+        5,
+        M_X + 8.55,
+        1.25,
+        CONTENT_W - 8.55,
+        5.55,
+        [
+            (
+                "Sổ sách tách biệt",
+                "Mỗi dịch vụ sở hữu cơ sở dữ liệu và tài khoản PostgreSQL riêng, không truy vấn chéo hay đặt khóa ngoại sang nhau.",
+            ),
+            (
+                "Một nơi duy nhất sửa số dư",
+                "Mọi thao tác cộng trừ tiền đều tập trung tại dịch vụ Tài khoản để tránh lệch sổ giữa các dịch vụ.",
+            ),
+            (
+                "Tiền tệ chuẩn xác",
+                "Toàn bộ số tiền VND lưu bằng số nguyên (BIGINT) nhằm loại bỏ hoàn toàn sai số làm tròn.",
+            ),
+        ],
+    )
+    _set_notes(
+        s,
+        "MiniBank áp dụng nghiêm ngặt nguyên tắc mỗi dịch vụ quản lý một cơ sở dữ liệu riêng. "
+        "Năm dịch vụ dùng năm database và năm tài khoản PostgreSQL tách biệt, không chia sẻ bảng và không đặt khóa ngoại xuyên dịch vụ. "
+        "Mọi biến động cộng, trừ hay tạm giữ số dư chỉ được phép thực hiện tại dịch vụ Tài khoản để đảm bảo một nguồn sự thật duy nhất. "
+        "Toàn bộ giá trị tiền VND được lưu ở kiểu số nguyên BIGINT để tuyệt đối không xảy ra sai số làm tròn dấu phẩy động.",
+    )
+
+
+def build_slide_06(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 6, "API Gateway và bảo vệ hệ thống")
+
+    _add_image_fit(
+        s,
+        DIAG / "03a-c3-gateway.png",
+        (W - 11.00) / 2,
+        1.20,
+        11.00,
+        4.06,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+        trim_white=True,
+    )
+    _add_bottom_3cols(
+        s,
+        6,
+        [
+            (
+                "Bảo vệ tại cổng vào",
+                "Xác thực phiên đăng nhập, giới hạn thử sai mật khẩu tối đa 5 lần/phút và chặn mọi đường dẫn nội bộ từ bên ngoài.",
+            ),
+            (
+                "Bộ ngắt mạch Circuit Breaker",
+                "Khi một dịch vụ lỗi liên tiếp 5 lần, cổng tự ngắt mạch 10 giây rồi mới thăm dò lại để tránh làm treo cả ứng dụng.",
+            ),
+            (
+                "Trang chủ vẫn mở khi Báo cáo lỗi",
+                "Màn hình tổng quan ghép dữ liệu song song nên nếu dịch vụ Báo cáo dừng, khách vẫn xem được số dư bình thường.",
+            ),
+        ],
+        top_y=5.46,
+        height_in=1.44,
+    )
+    _set_notes(
+        s,
+        "API Gateway là tuyến phòng thủ đầu tiên của hệ thống. "
+        "Tại đây mọi yêu cầu được kiểm tra phiên đăng nhập, giới hạn tốc độ thử mật khẩu tối đa năm lần mỗi phút và chặn hoàn toàn các đường dẫn nội bộ từ phía ngoài. "
+        "Gateway tích hợp bộ ngắt mạch Circuit Breaker: nếu một dịch vụ phía sau gặp lỗi năm lần liên tiếp, mạch sẽ mở trong mười giây để trả lỗi nhanh rồi mới thăm dò lại. "
+        "Ngoài ra, trang tổng quan khách hàng được ghép dữ liệu song song, vì vậy khi dịch vụ Báo cáo tạm ngưng, khách vẫn xem số dư và chuyển tiền bình thường.",
+    )
+
+
+def build_slide_07(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 7, "Chuyển tiền nội bộ an toàn")
+
+    _add_image_fit(
+        s,
+        DIAG / "05a-seq-transfer.png",
+        M_X,
+        1.28,
+        8.45,
+        5.50,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+        trim_white=True,
+    )
+    _add_right_points(
+        s,
+        7,
+        M_X + 8.70,
+        1.28,
+        CONTENT_W - 8.70,
+        5.50,
+        [
+            (
+                "Ghi sổ trọn gói",
+                "Trừ tài khoản nguồn và cộng tài khoản đích trong một giao dịch duy nhất, không bao giờ lệch sổ.",
+            ),
+            (
+                "Tránh khóa chéo (Deadlock)",
+                "Hai tài khoản luôn được khóa theo thứ tự cố định khi hai khách hàng chuyển tiền qua lại cho nhau cùng một giây.",
+            ),
+            (
+                "Chống gửi lặp khi mạng yếu",
+                "Mạng chậm bấm gửi nhiều lần vẫn chỉ ghi sổ đúng một lần; cố đổi số tiền trên cùng lệnh sẽ bị chặn ngay.",
+            ),
+        ],
+    )
+    _set_notes(
+        s,
+        "Với nghiệp vụ chuyển tiền nội bộ, giao dịch trừ tài khoản nguồn và cộng tài khoản đích được thực hiện trọn gói trong cùng một transaction tại dịch vụ Tài khoản nên không bao giờ xảy ra lệch sổ. "
+        "Để tránh khóa chéo deadlock khi hai khách hàng chuyển tiền ngược chiều nhau trong cùng một thời điểm, dịch vụ luôn khóa hai dòng tài khoản theo thứ tự mã định danh tăng dần. "
+        "Đồng thời, khóa chống trùng Idempotency Key giúp khách bấm gửi lặp khi mạng yếu chỉ bị trừ tiền đúng một lần, còn nếu cố sửa số tiền trên cùng khóa thì hệ thống lập tức từ chối.",
+    )
+
+
+def build_slide_08(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 8, "Thanh toán hóa đơn và hoàn tác khi lỗi")
+
+    _add_image_fit(
+        s,
+        DIAG / "05c-seq-saga-rollback.png",
+        M_X,
+        1.28,
+        8.45,
+        5.50,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+        trim_white=True,
+    )
+    _add_right_points(
+        s,
+        8,
+        M_X + 8.70,
+        1.28,
+        CONTENT_W - 8.70,
+        5.50,
+        [
+            (
+                "Tạm giữ trước khi trừ thật",
+                "Khi đóng tiền điện nước, hệ thống tạm giữ tiền trong số dư khả dụng trước rồi mới gửi lệnh sang đối tác.",
+            ),
+            (
+                "Tự hoàn tiền khi EVN từ chối",
+                "Khi hóa đơn kiểm thử FAIL001 (300.000\u00A0đ) bị từ chối, hệ thống tự nhả tiền tạm giữ trong ~167\u00A0ms.",
+            ),
+            (
+                "Sao kê luôn gọn sạch",
+                "Vì chưa ghi bút toán trừ sổ cái nên sao kê không phát sinh cặp dòng trừ – hoàn gây rối mắt cho khách.",
+            ),
+        ],
+    )
+    _set_notes(
+        s,
+        "Thanh toán hóa đơn điện nước đi qua nhiều dịch vụ nên nhóm sử dụng mẫu Saga điều phối kết hợp cơ chế tạm giữ tiền. "
+        "Trước khi gọi sang nhà cung cấp, hệ thống tạm giữ đúng số tiền hóa đơn trong số dư khả dụng của khách. "
+        "Khi hóa đơn kiểm thử FAIL001 trị giá 300.000 đồng bị đối tác từ chối với mã lỗi PAYMENT_DECLINED, bước bù trừ tự động nhả khoản tạm giữ và trả đủ tiền về khả dụng chỉ trong khoảng 167 mili-giây. "
+        "Vì chưa ghi bút toán trừ sổ cái nên sao kê của khách hàng không phát sinh cặp dòng trừ – hoàn gây rối mắt.",
+    )
+
+
+def build_slide_09(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 9, "Xử lý chậm mạng và phục hồi giao dịch")
+
+    _add_image_fit(
+        s,
+        DIAG / "05d-seq-timeout-recovery.png",
+        M_X,
+        1.28,
+        8.55,
+        5.50,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+        trim_white=True,
+    )
+    _add_right_points(
+        s,
+        9,
+        M_X + 8.80,
+        1.28,
+        CONTENT_W - 8.80,
+        5.50,
+        [
+            (
+                "Không hủy vội khi đối tác chậm",
+                "Khi EVN phản hồi chậm quá 5 giây (SLOW001), có thể họ đã gạch nợ rồi nên hệ thống không hoàn tiền ngay.",
+            ),
+            (
+                "Tự kiểm tra định kỳ",
+                "Giao dịch giữ trạng thái chờ (FUNDS_HELD); tiến trình phục hồi tự đối chiếu lại với đối tác mỗi 30 giây.",
+            ),
+            (
+                "Chốt đúng một kết quả cuối",
+                "Nếu đối tác đã thu thì trừ tiền thật; nếu chưa thu thì hoàn tiền về khách, tuyệt đối không trừ tiền hai lần.",
+            ),
+        ],
+        body_size=13.0,
+    )
+    _set_notes(
+        s,
+        "Một tình huống thực tế khó xử lý trong ngân hàng là khi đối tác thanh toán phản hồi quá chậm dẫn đến hết thời gian chờ. "
+        "Trong trường hợp hóa đơn kiểm thử SLOW001 chậm quá năm giây, hệ thống không vội hoàn tiền vì đối tác có thể đã gạch nợ thành công ở phía họ. "
+        "Thay vào đó, giao dịch được giữ ở trạng thái chờ FUNDS_HELD để tiến trình phục hồi định kỳ mỗi 30 giây chủ động đối chiếu lại kết quả cuối cùng với đối tác. "
+        "Nếu đối tác đã thu thì trừ tiền thật, nếu chưa thu thì hoàn tiền về khách, đảm bảo tuyệt đối không trừ tiền hai lần.",
+    )
+
+
+def build_slide_10(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 10, "Tách dịch vụ Báo cáo qua RabbitMQ")
+
+    _add_image_fit(
+        s,
+        DIAG / "05f-seq-report-isolation.png",
+        M_X,
+        1.28,
+        8.45,
+        5.50,
+        align_h="center",
+        align_v="middle",
+        frame=False,
+        trim_white=True,
+    )
+    _add_right_points(
+        s,
+        10,
+        M_X + 8.70,
+        1.28,
+        CONTENT_W - 8.70,
+        5.50,
+        [
+            (
+                "Giao dịch không chờ thống kê",
+                "Chuyển tiền hay đóng hóa đơn xong đều trả kết quả ngay và đẩy sự kiện vào hàng đợi RabbitMQ.",
+            ),
+            (
+                "Cô lập khi dịch vụ Báo cáo dừng",
+                "Khi dịch vụ Báo cáo tạm dừng bảo trì, mọi sự kiện vẫn lưu bền vững trên hàng đợi, không gián đoạn giao dịch.",
+            ),
+            (
+                "Tự đồng bộ bù khi chạy lại",
+                "Khi Báo cáo chạy lại, hệ thống tự xử lý hết dữ liệu tồn dưới 30 giây và bỏ qua mọi sự kiện trùng lặp.",
+            ),
+        ],
+    )
+    _set_notes(
+        s,
+        "Để dịch vụ thống kê không ảnh hưởng đến hiệu năng hay độ sẵn sàng của luồng giao dịch tiền, nhóm tách hoàn toàn dịch vụ Báo cáo qua hàng đợi RabbitMQ. "
+        "Mỗi khi giao dịch hoàn tất, dịch vụ Giao dịch trả phản hồi ngay cho khách hàng và phát một sự kiện bền vững lên hàng đợi report.events. "
+        "Ngay cả khi dịch vụ Báo cáo ngừng hoạt động để bảo trì, các sự kiện vẫn được RabbitMQ lưu an toàn trên đĩa và tự động xử lý hết dưới 30 giây khi bật lại, đồng thời bỏ qua mọi sự kiện trùng lặp theo mã sự kiện.",
+    )
+
+
+def build_slide_11(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 11, "Demo Khách hàng — Tổng quan và dòng tiền")
+
+    # Left: full 02-customer-dashboard.png (5.45" x 5.45", top flush y=1.26..6.71")
+    _add_image_fit(
+        s,
+        UI / "02-customer-dashboard.png",
+        M_X,
+        1.26,
+        5.45,
+        5.45,
+        align_h="left",
+        align_v="top",
+        frame=True,
+    )
+
+    # Right-top: crisp crop of 14-day Cashflow Chart + Daily Limit Meter (exact top flush y=1.26")
+    right_x = M_X + 5.83
+    right_w = CONTENT_W - 5.83  # 6.303 in
+    dash_src = Image.open(UI / "02-customer-dashboard.png").convert("RGB")
+    cashflow_crop = dash_src.crop((240, 448, 1418, 976))  # 1178 x 528 (ratio 2.231)
+    _add_image_fit(
+        s,
+        cashflow_crop,
+        right_x,
+        1.26,
+        right_w,
+        2.86,
+        align_h="center",
+        align_v="top",
+        frame=True,
+    )
+
+    # Right-bottom: 3 numbered commentary items aligned cleanly to bottom flush y=6.71"
+    _add_right_points(
+        s,
+        11,
+        right_x,
+        4.30,
+        right_w,
+        2.41,
+        [
+            (
+                "Số dư & thu chi",
+                "Ghép dữ liệu tức thì số dư khả dụng, thu chi trong tháng và giao dịch gần đây.",
+            ),
+            (
+                "Biểu đồ dòng tiền 14 ngày",
+                "Hiển thị trực quan dòng tiền vào/ra cùng hạn mức chuyển khoản 100 triệu đồng mỗi ngày.",
+            ),
+            (
+                "Minh bạch giao dịch lỗi",
+                "Hóa đơn bị từ chối (EVN2611901) ghi rõ trạng thái Thất bại, số dư khả dụng của khách giữ nguyên.",
+            ),
+        ],
+        heading_size=13.5,
+        body_size=12.5,
+        gap_after_item_pt=10.0,
+        numbered=True,
+        anchor=MSO_ANCHOR.TOP,
+    )
+    _set_notes(
+        s,
+        "Đây là màn hình Tổng quan thực tế của khách hàng Nguyễn Văn An trên giao diện MiniBank. "
+        "Màn hình ghép dữ liệu tức thì từ nhiều dịch vụ để hiển thị số dư khả dụng, thu chi trong tháng và lịch sử giao dịch gần nhất. "
+        "Phóng to ở góc phải trên là biểu đồ dòng tiền 14 ngày cùng thanh theo dõi hạn mức chuyển khoản 100 triệu đồng mỗi ngày. "
+        "Ở phần giao dịch gần đây, hóa đơn điện lực bị từ chối EVN2611901 được ghi nhận rõ trạng thái Thất bại trong khi số dư khả dụng của khách hàng vẫn giữ nguyên vẹn.",
+    )
+
+
+def build_slide_12(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 12, "Demo Khách hàng — Chuyển theo lô và Biên lai")
+
+    # batch_crop shows active Chuyển theo lô tab + BOTH Người nhận 1 & Người nhận 2 cleanly
+    batch_crop = Image.open(UI / "03-customer-batch-transfer.png").convert("RGB").crop((0, 0, 1440, 838))
+    receipt_crop = Image.open(UI / "06-customer-receipt.png").convert("RGB").crop((386, 24, 1054, 896))
+
+    # Exact equal-height flush layout spanning M_X .. W - M_X (100% left & right flush)
+    gap = 0.45
+    top_y = 1.26
+    r_left = batch_crop.width / batch_crop.height
+    r_right = receipt_crop.width / receipt_crop.height
+    img_h = (CONTENT_W - gap) / (r_left + r_right)
+    left_w = img_h * r_left
+    right_w = img_h * r_right
+    left_x = M_X
+    right_x = M_X + left_w + gap
+
+    lx, ly, lw, lh = _add_image_fit(
+        s,
+        batch_crop,
+        left_x,
+        top_y,
+        left_w,
+        img_h,
+        align_h="left",
+        align_v="top",
+        frame=True,
+    )
+    rx, ry, rw, rh = _add_image_fit(
+        s,
+        receipt_crop,
+        right_x,
+        top_y,
+        right_w,
+        img_h,
+        align_h="right",
+        align_v="top",
+        frame=True,
+    )
+
+    cap_y = max(ly + lh, ry + rh) + 0.16
+    cap_h = 0.78
+    _add_textbox(
+        s,
+        lx,
+        cap_y,
+        lw,
+        cap_h,
+        "Chuyển một lần cho 2–5 người nhận; từng lệnh con mang khóa chống trùng độc lập.",
+        size=12.5,
+        color=BODY,
+        align=PP_ALIGN.LEFT,
+        anchor=MSO_ANCHOR.TOP,
+        line_mult=1.30,
+        slide_idx=12,
+        label="caption-batch",
+    )
+    _add_textbox(
+        s,
+        rx,
+        cap_y,
+        rw,
+        cap_h,
+        "Biên lai hiển thị đủ mã giao dịch, mã truy vết X-Request-Id và hỗ trợ in khổ A4.",
+        size=12.5,
+        color=BODY,
+        align=PP_ALIGN.LEFT,
+        anchor=MSO_ANCHOR.TOP,
+        line_mult=1.30,
+        slide_idx=12,
+        label="caption-receipt",
+    )
+    _set_notes(
+        s,
+        "Bên trái là tính năng chuyển tiền theo lô cho phép khách hàng gửi một lần từ hai đến năm người nhận khác nhau, hiển thị rõ danh sách từng người nhận với khóa chống trùng độc lập để đảm bảo an toàn khi thử lại. "
+        "Bên phải là biên lai điện tử sau khi giao dịch thành công, hiển thị đầy đủ mã giao dịch, mã truy vết X-Request-Id xuyên suốt các dịch vụ và hỗ trợ in trực tiếp theo khổ A4.",
+    )
+
+
+def build_slide_13(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 13, "Demo Nhân viên — Giám sát vận hành")
+
+    # Top-left: tight composite (1178 x 596, ratio 1.9765) spanning y=1.18..4.60"
+    ops_top = _build_ops_top_composite()
+    _add_image_fit(
+        s,
+        ops_top,
+        M_X,
+        1.18,
+        7.12,
+        3.42,
+        align_h="left",
+        align_v="top",
+        frame=True,
+    )
+
+    # Top-right: 3 numbered points aligned with top composite
+    _add_right_points(
+        s,
+        13,
+        M_X + 7.42,
+        1.18,
+        CONTENT_W - 7.42,
+        3.42,
+        [
+            (
+                "Sức khỏe 5 dịch vụ",
+                "Theo dõi trực tiếp độ trễ 9–15 ms và trạng thái đóng/mở bộ ngắt mạch từng dịch vụ.",
+            ),
+            (
+                "Hàng đợi báo cáo",
+                "Quan sát ngay lượng tin chờ trên RabbitMQ mà không cần mở công cụ quản trị riêng.",
+            ),
+            (
+                "Xử lý giao dịch kẹt",
+                "Xem tiến trình 4 bước của hóa đơn EVN bị từ chối và kích hoạt phục hồi ngay trên màn hình.",
+            ),
+        ],
+        heading_size=13.0,
+        body_size=12.5,
+        gap_after_item_pt=10.0,
+        numbered=True,
+        anchor=MSO_ANCHOR.MIDDLE,
+    )
+
+    # Bottom full-width flush strip (y=4.82..6.895", clean 0.22" vertical breathing gap!)
+    saga_strip = _build_saga_strip()
+    _add_image_fit(
+        s,
+        saga_strip,
+        M_X,
+        4.82,
+        CONTENT_W,
+        2.08,
+        align_h="center",
+        align_v="top",
+        frame=True,
+    )
+    _set_notes(
+        s,
+        "Ở phía nhân viên vận hành, màn hình Giám sát SOA cung cấp góc nhìn tập trung theo thời gian thực. "
+        "Khối phía trên hiển thị trạng thái sống, độ trễ từ 9 đến 15 mili-giây và trạng thái bộ ngắt mạch của đủ năm dịch vụ, đi kèm thông số hàng đợi RabbitMQ và nút kích hoạt phục hồi giao dịch kẹt ngay trên màn hình. "
+        "Khối phía dưới phóng to tiến trình Saga bốn bước của hóa đơn EVN bị từ chối từ lúc khởi tạo, tạm giữ tiền, chuyển sang hoàn tiền đến khi chốt thất bại với mã PAYMENT_DECLINED.",
+    )
+
+
+def build_slide_14(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 14, "Kết quả kiểm thử trên hệ thống chạy thật")
+
+    # Left: clean white-and-blue 6-row table (y=1.28..6.70")
+    tbl_x = M_X
+    tbl_y = 1.28
+    tbl_w = 7.12
+    tbl_h = 5.42
+    col0_w = 2.46
+    col1_w = tbl_w - col0_w
+    rows_data = [
+        ("20 lệnh rút cùng giây", "Đúng 10 lệnh thành công, 10 lệnh báo thiếu tiền, số dư về 0 đ."),
+        ("Gửi lặp khi mạng chậm", "Gửi lại 5 lần chung khóa chỉ trừ 1 lần; đổi số tiền lập tức báo lỗi 409."),
+        ("EVN từ chối (FAIL001)", "Tự nhả khoản tạm giữ, hoàn đủ 300.000 đ về tài khoản trong ~167 ms."),
+        ("Tắt Báo cáo / Hóa đơn", "Trang chủ hiển thị số dư, chuyển tiền ổn định; bật lại đồng bộ < 30 giây."),
+        ("Dừng đột ngột khi chậm", "Bật lại Transaction Service tự đối chiếu đối tác và chốt gọn < 120 giây."),
+        ("Đối chiếu toàn bộ 5 CSDL", "Tổng tiền khớp 100%, không còn khoản giữ treo, không phát sinh lỗi web."),
+    ]
+    tbl_shape = s.shapes.add_table(len(rows_data) + 1, 2, Inches(tbl_x), Inches(tbl_y), Inches(tbl_w), Inches(tbl_h))
+    tbl = tbl_shape.table
+    _clear_table_style(tbl)
+    tbl.columns[0].width = Inches(col0_w)
+    tbl.columns[1].width = Inches(col1_w)
+
+    # Header row
+    tbl.rows[0].height = Inches(0.50)
+    _style_table_cell(tbl.rows[0].cells[0], "KỊCH BẢN KIỂM THỬ", 11.5, WHITE, BLUE, bold=True, border_color=BLUE)
+    _style_table_cell(tbl.rows[0].cells[1], "KẾT QUẢ ĐO TRỰC TIẾP", 11.5, WHITE, BLUE, bold=True, border_color=BLUE)
+
+    row_h = (tbl_h - 0.50) / len(rows_data)
+    for idx, (scenario, result) in enumerate(rows_data):
+        r = tbl.rows[idx + 1]
+        r.height = Inches(row_h)
+        bg = WHITE if idx % 2 == 0 else ROW_ALT
+        _verify_fit(14, f"t14-c0-r{idx}", col0_w - 0.24, row_h - 0.10, [(scenario, 12.5, True, False, 1.20, 0.0)])
+        _verify_fit(14, f"t14-c1-r{idx}", col1_w - 0.24, row_h - 0.10, [(result, 12.5, False, False, 1.22, 0.0)])
+        _style_table_cell(r.cells[0], scenario, 12.5, INK, bg, bold=True)
+        _style_table_cell(r.cells[1], result, 12.5, BODY, bg, bold=False)
+
+    # Right column (w=4.683"): stitched RabbitMQ crop + caption + 2-tier metric card bottom-flush at y=6.70"
+    right_x = M_X + 7.45
+    right_w = CONTENT_W - 7.45
+    rabbit_crop = _build_rabbitmq_crop()
+    _, ry, _, rh = _add_image_fit(
+        s,
+        rabbit_crop,
+        right_x,
+        1.28,
+        right_w,
+        2.40,
+        align_h="center",
+        align_v="top",
+        frame=True,
+    )
+
+    _add_textbox(
+        s,
+        right_x,
+        ry + rh + 0.24,
+        right_w,
+        0.32,
+        "Hàng đợi bền vững report.events",
+        size=13.5,
+        color=BLUE,
+        bold=True,
+        align=PP_ALIGN.LEFT,
+        anchor=MSO_ANCHOR.TOP,
+        line_mult=1.20,
+        slide_idx=14,
+        label="rabbit-heading",
+    )
+    _add_textbox(
+        s,
+        right_x,
+        ry + rh + 0.58,
+        right_w,
+        0.72,
+        "Xử lý sạch toàn bộ sự\u00A0kiện giao dịch, 0\u00A0tin tồn đọng và 0\u00A0tin trùng lặp.",
+        size=13.0,
+        color=BODY,
+        align=PP_ALIGN.LEFT,
+        anchor=MSO_ANCHOR.TOP,
+        line_mult=1.32,
+        slide_idx=14,
+        label="rabbit-caption",
+    )
+
+    # Balanced 2-tier light-blue metric card bottom-flush with table at y=6.70"
+    card_y = 4.52
+    card_h = 2.18
+    _add_rect(s, right_x, card_y, right_w, card_h, fill=BLUE_TINT, stroke=BLUE_BORDER, stroke_pt=0.75, rounded=True)
+    _add_textbox(
+        s,
+        right_x + 0.26,
+        card_y + 0.34,
+        right_w - 0.52,
+        0.56,
+        "63 ms",
+        size=28.0,
+        color=BLUE,
+        bold=True,
+        align=PP_ALIGN.LEFT,
+        anchor=MSO_ANCHOR.MIDDLE,
+        line_mult=1.08,
+        slide_idx=14,
+        label="perf-metric",
+    )
+    _add_textbox(
+        s,
+        right_x + 0.26,
+        card_y + 1.00,
+        right_w - 0.52,
+        0.86,
+        "Độ trễ p95 khi chuyển tiền nội bộ\n(95% giao dịch hoàn tất dưới 0,063 giây)",
+        size=13.0,
+        color=BODY,
+        bold=False,
+        align=PP_ALIGN.LEFT,
+        anchor=MSO_ANCHOR.TOP,
+        line_mult=1.34,
+        slide_idx=14,
+        label="perf-subtitle",
+    )
+    _set_notes(
+        s,
+        "Nhóm đã kiểm thử toàn bộ sáu kịch bản trọng yếu trực tiếp trên cụm chín container Docker đang chạy thật. "
+        "Khi bắn đồng thời hai mươi lệnh rút tiền trong cùng một giây, đúng mười lệnh thành công và mười lệnh báo thiếu tiền, số dư về chính xác 0 đồng. "
+        "Các kịch bản gửi lặp, hóa đơn kiểm thử FAIL001 bị EVN từ chối hoàn tiền trong khoảng 167 mili-giây, tắt dịch vụ Báo cáo đồng bộ lại dưới 30 giây hay dừng đột ngột Transaction Service tự chốt gọn dưới 120 giây đều vượt qua sạch sẽ và đối chiếu năm cơ sở dữ liệu khớp 100 phần trăm. "
+        "Ảnh chụp RabbitMQ bên phải xác nhận hàng đợi report.events xử lý sạch toàn bộ sự kiện không tồn đọng, cùng độ trễ p95 khi chuyển tiền nội bộ đạt 63 mili-giây.",
+    )
+
+
+def build_slide_15(prs: Presentation) -> None:
+    s = _new_slide(prs)
+    _add_chrome(s, 15, "Phân công nhóm và hỏi đáp")
+
+    # Top (y=1.32..4.86): Clean white-and-blue 5-row member table
+    tbl_x = M_X
+    tbl_y = 1.32
+    tbl_w = CONTENT_W
+    tbl_h = 3.52
+    members = [
+        ("Nguyễn Thanh Hiếu", "102230239", "Kiến trúc SOA, API Gateway và hạ tầng Docker Compose"),
+        ("Nguyễn Tạ Đình Việt", "102230277", "Điều phối giao dịch chuyển tiền, thanh toán hóa đơn và phục hồi giao dịch kẹt"),
+        ("Nguyễn Mạnh Kiên", "102230248", "Quản lý tài khoản, khóa số dư đồng thời, tạm giữ tiền và quầy giao dịch"),
+        ("Nguyễn Văn Tiến", "102230271", "Dịch vụ Thanh toán hóa đơn, Báo cáo thống kê và hàng đợi RabbitMQ"),
+        ("Lương Công Khánh", "102230246", "Dịch vụ Định danh xác thực và toàn bộ giao diện web MiniBank"),
+    ]
+    tbl_shape = s.shapes.add_table(len(members) + 1, 3, Inches(tbl_x), Inches(tbl_y), Inches(tbl_w), Inches(tbl_h))
+    tbl = tbl_shape.table
+    _clear_table_style(tbl)
+    w_name, w_id = 2.85, 1.65
+    w_role = tbl_w - w_name - w_id
+    tbl.columns[0].width = Inches(w_name)
+    tbl.columns[1].width = Inches(w_id)
+    tbl.columns[2].width = Inches(w_role)
+
+    tbl.rows[0].height = Inches(0.48)
+    _style_table_cell(tbl.rows[0].cells[0], "THÀNH VIÊN", 11.5, WHITE, BLUE, bold=True, border_color=BLUE)
+    _style_table_cell(tbl.rows[0].cells[1], "MSSV", 11.5, WHITE, BLUE, bold=True, align=PP_ALIGN.CENTER, border_color=BLUE)
+    _style_table_cell(tbl.rows[0].cells[2], "PHẦN PHỤ TRÁCH", 11.5, WHITE, BLUE, bold=True, border_color=BLUE)
+
+    row_h = (tbl_h - 0.48) / len(members)
+    for idx, (name, mssv, role) in enumerate(members):
+        r = tbl.rows[idx + 1]
+        r.height = Inches(row_h)
+        bg = WHITE if idx % 2 == 0 else ROW_ALT
+        _verify_fit(15, f"t15-r{idx}", w_role - 0.24, row_h - 0.10, [(role, 13.0, False, False, 1.22, 0.0)])
+        _style_table_cell(r.cells[0], name, 13.0, INK, bg, bold=True)
+        _style_table_cell(r.cells[1], mssv, 12.5, MUTED, bg, bold=False, align=PP_ALIGN.CENTER)
+        _style_table_cell(r.cells[2], role, 13.0, BODY, bg, bold=False)
+
+    # Bottom (y=5.20..6.68): Clean soft light-blue box (#EFF6FF fill, thin #BFDBFE border)
+    box_y = 5.20
+    box_h = 1.48
+    _add_rect(s, M_X, box_y, CONTENT_W, box_h, fill=BLUE_TINT, stroke=BLUE_BORDER, stroke_pt=0.75, rounded=True)
+
+    _add_textbox(
+        s,
+        M_X + 0.30,
+        box_y + 0.14,
+        CONTENT_W - 0.60,
+        0.44,
+        "Cảm ơn Thầy và các bạn đã lắng nghe",
+        size=19,
+        color=INK,
+        bold=True,
+        align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE,
+        slide_idx=15,
+        label="closing-title",
+    )
+    _add_textbox(
+        s,
+        M_X + 0.30,
+        box_y + 0.58,
+        CONTENT_W - 0.60,
+        0.34,
+        "Nhóm 23Nh11 sẵn sàng trình bày Demo trực tiếp và trả lời câu hỏi.",
+        size=13.5,
+        color=BODY,
+        align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE,
+        slide_idx=15,
+        label="closing-subtitle",
+    )
+
+    # Optically centered clickable links row around W/2 = 6.667"
+    link_y = box_y + 1.00
+    link_h = 0.34
+    gh_tb = s.shapes.add_textbox(Inches(1.00), Inches(link_y), Inches(6.55), Inches(link_h))
+    gh_tb.shadow.inherit = False
+    gh_tb.click_action.hyperlink.address = "https://github.com/PBL6-cur-management/mini-banking-system"
+    gh_tf = gh_tb.text_frame
+    gh_tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    gh_tf.margin_left = gh_tf.margin_right = gh_tf.margin_top = gh_tf.margin_bottom = 0
+    gp = gh_tf.paragraphs[0]
+    gp.alignment = PP_ALIGN.RIGHT
+    gr = gp.add_run()
+    gr.text = "GitHub: github.com/PBL6-cur-management/mini-banking-system"
+    _style_run(gr, 12.5, color=BLUE, semibold=True)
+
+    _add_textbox(
+        s,
+        7.62,
+        link_y,
+        0.30,
+        link_h,
+        "|",
+        size=12.5,
+        color=MUTED,
+        align=PP_ALIGN.CENTER,
+        anchor=MSO_ANCHOR.MIDDLE,
+        slide_idx=15,
+        label="closing-sep",
+    )
+
+    demo_tb = s.shapes.add_textbox(Inches(7.98), Inches(link_y), Inches(4.10), Inches(link_h))
+    demo_tb.shadow.inherit = False
+    demo_tb.click_action.hyperlink.address = "http://localhost:8080"
+    demo_tf = demo_tb.text_frame
+    demo_tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    demo_tf.margin_left = demo_tf.margin_right = demo_tf.margin_top = demo_tf.margin_bottom = 0
+    dp = demo_tf.paragraphs[0]
+    dp.alignment = PP_ALIGN.LEFT
+    dr = dp.add_run()
+    dr.text = "Demo cục bộ: http://localhost:8080"
+    _style_run(dr, 12.5, color=BLUE, semibold=True)
+
+    _set_notes(
+        s,
+        "Bảng trên tổng hợp phân công công việc của năm thành viên trong nhóm 23Nh11, từ thiết kế kiến trúc SOA, API Gateway và Docker Compose, "
+        "điều phối giao dịch và phục hồi giao dịch kẹt, quản lý tài khoản và quầy giao dịch, dịch vụ Thanh toán hóa đơn, Báo cáo thống kê và hàng đợi RabbitMQ, đến dịch vụ định danh và giao diện web MiniBank. "
+        "Xin chân thành cảm ơn Thầy và các bạn đã lắng nghe. Sau đây nhóm xin phép chuyển sang phần demo trực tiếp trên hệ thống và lắng nghe câu hỏi góp ý.",
+    )
+
+
+# ---------------------------------------------------------------------------
+# XML Post-Processing: Strip ALL Shadows + Enforce lang="vi-VN" & noProof="1"
+# ---------------------------------------------------------------------------
+def sanitize_presentation_xml(prs: Presentation) -> None:
+    ns_a = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    shadow_tags = {
+        f"{{{ns_a}}}outerShdw",
+        f"{{{ns_a}}}innerShdw",
+        f"{{{ns_a}}}prstShdw",
+        f"{{{ns_a}}}glow",
+        f"{{{ns_a}}}softEdge",
+        f"{{{ns_a}}}reflection",
+    }
+
+    def clean_tree(root_el) -> None:
+        # 1. Strip every shadow / effect element and empty every effectLst
+        for eff_lst in root_el.findall(f".//{{{ns_a}}}effectLst"):
+            for child in list(eff_lst):
+                eff_lst.remove(child)
+        for tag in shadow_tags:
+            for el in root_el.findall(f".//{tag}"):
+                parent = el.getparent()
+                if parent is not None:
+                    parent.remove(el)
+
+        # 2. Enforce lang="vi-VN" and noProof="1" on EVERY <a:r> run
+        for r in root_el.findall(f".//{{{ns_a}}}r"):
+            rPr = r.find(f"{{{ns_a}}}rPr")
+            if rPr is None:
+                rPr = etree.Element(f"{{{ns_a}}}rPr")
+                r.insert(0, rPr)
+            rPr.set("lang", "vi-VN")
+            rPr.set("noProof", "1")
+            rPr.set("dirty", "0")
+
+        # 3. Also enforce on endParaRPr / defRPr so PowerPoint never reverts proofing
+        for tag in ("endParaRPr", "defRPr"):
+            for el in root_el.findall(f".//{{{ns_a}}}{tag}"):
+                el.set("lang", "vi-VN")
+                el.set("noProof", "1")
+
+    for slide in prs.slides:
+        clean_tree(slide._element)
+        if slide.has_notes_slide:
+            clean_tree(slide.notes_slide._element)
+
+
+# ---------------------------------------------------------------------------
+# Strict Post-Save Verification
+# ---------------------------------------------------------------------------
+def verify_deck(pptx_path: Path) -> None:
+    prs = Presentation(str(pptx_path))
+    slide_count = len(prs.slides)
+    assert slide_count == 15, f"Expected 15 slides, found {slide_count}"
+
+    # Verify pictures, aspect ratio preservation, and speaker notes
+    pic_count = 0
+    bad_aspect: list[str] = []
+    notes_count = 0
+    for idx, slide in enumerate(prs.slides, start=1):
+        if slide.has_notes_slide and slide.notes_slide.notes_text_frame.text.strip():
+            notes_count += 1
+        for shp in slide.shapes:
+            if shp.shape_type == MSO_SHAPE_TYPE.PICTURE:
+                pic_count += 1
+                with Image.open(BytesIO(shp.image.blob)) as im:
+                    nat_ratio = im.width / im.height
+                ren_ratio = shp.width / shp.height
+                diff_pct = abs(ren_ratio - nat_ratio) / nat_ratio * 100.0
+                if diff_pct > 0.5:
+                    bad_aspect.append(f"Slide {idx}: natural={nat_ratio:.3f}, rendered={ren_ratio:.3f} ({diff_pct:.2f}%)")
+
+    assert pic_count == expected_picture_count, f"Expected {expected_picture_count} pictures, found {pic_count}"
+    assert not bad_aspect, f"Aspect ratio distortion: {bad_aspect}"
+    assert notes_count == 15, f"Expected 15 speaker notes, found {notes_count}"
+    assert not overflow_issues, f"Text overflow detected: {overflow_issues}"
+    assert not orphan_issues, f"1-word orphan wrap detected:\n  " + "\n  ".join(orphan_issues)
+
+    # Inspect raw slide XMLs in the saved ZIP
+    ns_a = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    navy_hits = 0
+    shadow_hits = 0
+    total_runs = 0
+    valid_runs = 0
+    forbidden_colors = {"0F2942"}
+
+    with ZipFile(pptx_path, "r") as zf:
+        slide_xmls = sorted(
+            n for n in zf.namelist() if n.startswith("ppt/slides/slide") and n.endswith(".xml")
+        )
+        assert len(slide_xmls) == 15, f"Expected 15 slide XMLs, found {len(slide_xmls)}"
+        for name in slide_xmls:
+            raw = zf.read(name)
+            txt = raw.decode("utf-8", errors="ignore").upper()
+            for fc in forbidden_colors:
+                navy_hits += txt.count(fc)
+            root = etree.fromstring(raw)
+            shadow_hits += len(root.findall(f".//{{{ns_a}}}outerShdw"))
+            shadow_hits += len(root.findall(f".//{{{ns_a}}}innerShdw"))
+            shadow_hits += len(root.findall(f".//{{{ns_a}}}prstShdw"))
+            for r in root.findall(f".//{{{ns_a}}}r"):
+                total_runs += 1
+                rPr = r.find(f"{{{ns_a}}}rPr")
+                if rPr is not None and rPr.get("lang") == "vi-VN" and rPr.get("noProof") == "1":
+                    valid_runs += 1
+
+    assert navy_hits == 0, f"Forbidden dark-navy #0F2942 found {navy_hits} times!"
+    assert shadow_hits == 0, f"Drop shadows found {shadow_hits} times!"
+    assert total_runs > 0 and valid_runs == total_runs, (
+        f"Proofing mismatch: {valid_runs}/{total_runs} runs have lang=vi-VN & noProof=1"
+    )
+
+    size_kb = pptx_path.stat().st_size / 1024.0
+    print("=" * 68)
+    print("MINIBANK MINIMALIST 15-SLIDE DECK — VERIFICATION PASSED")
+    print("=" * 68)
+    print(f"Output file         : {pptx_path} ({size_kb:.1f} KB)")
+    print(f"Slides              : {slide_count} / 15")
+    print(f"Embedded images     : {pic_count} (0 missing, 100% aspect-ratio preserved)")
+    print(f"Dark-navy (#0F2942) : {navy_hits}")
+    print(f"Drop shadows        : {shadow_hits}")
+    print(f"Proofing (vi-VN)    : {valid_runs} / {total_runs} runs (100% noProof='1')")
+    print(f"Speaker notes       : {notes_count} / 15")
+    print(f"Text overflow       : {len(overflow_issues)}")
+    print(f"1-word orphans      : {len(orphan_issues)}")
+    print("=" * 68)
+
+
+def main() -> None:
+    prs = Presentation()
+    prs.slide_width = Inches(W)
+    prs.slide_height = Inches(H)
+
+    builders = [
+        build_slide_01,
+        build_slide_02,
+        build_slide_03,
+        build_slide_04,
+        build_slide_05,
+        build_slide_06,
+        build_slide_07,
+        build_slide_08,
+        build_slide_09,
+        build_slide_10,
+        build_slide_11,
+        build_slide_12,
+        build_slide_13,
+        build_slide_14,
+        build_slide_15,
+    ]
+    for fn in builders:
+        fn(prs)
+
+    sanitize_presentation_xml(prs)
+    prs.save(str(OUTPUT))
+    verify_deck(OUTPUT)
+
+
+if __name__ == "__main__":
+    main()
