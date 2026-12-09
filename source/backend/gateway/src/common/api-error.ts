@@ -8,6 +8,7 @@ export interface ErrorDetail {
 export interface ApiErrorBody {
   code: string;
   message: string;
+  requestId?: string | null;
   details?: ErrorDetail[];
 }
 

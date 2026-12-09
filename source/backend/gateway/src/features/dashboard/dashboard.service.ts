@@ -30,6 +30,7 @@ export class DashboardService {
       throw new ApiError(HttpStatus.SERVICE_UNAVAILABLE, {
         code: ErrorCode.SERVICE_UNAVAILABLE,
         message: 'Account service unavailable',
+        requestId,
       });
     }
     const degraded: DegradedPart[] = [];

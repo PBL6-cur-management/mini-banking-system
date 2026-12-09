@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { PageQuery } from '../../common/page';
 import { queryRows } from '../../common/sql';
+import { vnDayEndExclusive, vnDayStart } from '../../common/vn-date';
+import { DAILY_TRANSFER_LIMIT, MAX_AMOUNT, RECOVERY_BATCH } from './transaction.constants';
 import { Actor } from './domain/actor';
 import { FailureReason } from './domain/failure-reason';
 import { HistoryRow, TransactionRow } from './domain/transaction-row';
@@ -42,6 +44,27 @@ export interface TransactionFilter {
   status?: TxnStatus;
   from?: Date;
   toExclusive?: Date;
+}
+
+export interface DailyTransferLimitResponse {
+  date: string;
+  dailyLimit: number;
+  perTransactionLimit: number;
+  usedAmount: number;
+  remainingAmount: number;
+  usedCount: number;
+  utilizationPercent: number;
+}
+
+interface SagaSummary {
+  total: number;
+  completed: number;
+  failed: number;
+  inProgress: number;
+}
+
+export function sagaLimit(value: number): number {
+  return Number.isFinite(value) ? Math.max(1, Math.min(50, Math.trunc(value))) : 25;
 }
 
 const COLUMNS = `id, user_id, idempotency_key, request_hash, kind, status, failure_reason, amount, from_account_id,
@@ -158,7 +181,59 @@ export class TransactionRepository {
     );
   }
 
-  findStuck(olderThanSeconds: number, limit: number): Promise<TransactionRow[]> {
+  findRecentSagasWithHistory(limit = 25, kind?: string) {
+    const filter = kind === undefined ? '' : 'WHERE kind = $1';
+    const params = kind === undefined ? [] : [kind];
+    return this.dataSource.transaction('REPEATABLE READ', async m => {
+      const rows = await queryRows<TransactionRow>(m,
+        `SELECT ${COLUMNS} FROM transactions ${filter}
+         ORDER BY created_at DESC, id DESC LIMIT $${params.length + 1}`, [...params, sagaLimit(limit)]);
+      const [summary] = await queryRows<SagaSummary>(m,
+        `SELECT count(*) AS total,
+                count(*) FILTER (WHERE status = 'COMPLETED') AS completed,
+                count(*) FILTER (WHERE status = 'FAILED') AS failed,
+                count(*) FILTER (WHERE status NOT IN ('COMPLETED', 'FAILED')) AS "inProgress"
+           FROM transactions ${filter}`, params);
+      const history = await queryRows<HistoryRow & { id: string; transaction_id: string }>(m,
+        `SELECT h.id::text AS id, transaction_id, from_status, to_status, actor, note, created_at
+           FROM transaction_status_history h WHERE transaction_id = ANY($1::uuid[])
+          ORDER BY created_at ASC, h.id ASC`, [rows.map(row => row.id)]);
+      const steps = new Map<string, typeof history>();
+      for (const h of history) {
+        const group = steps.get(h.transaction_id);
+        if (group) group.push(h);
+        else steps.set(h.transaction_id, [h]);
+      }
+      const items = rows.map(t => ({
+        id: t.id, kind: t.kind, status: t.status, amount: t.amount,
+        fromAccountId: t.from_account_id, toAccountId: t.to_account_id,
+        billerCode: t.biller_code, billReference: t.bill_code, holdId: null, paymentId: null,
+        failureReason: t.failure_reason, createdAt: t.created_at.toISOString(), updatedAt: t.updated_at.toISOString(),
+        durationMs: Math.max(0, t.updated_at.getTime() - t.created_at.getTime()),
+        steps: (steps.get(t.id) ?? []).map(h => ({
+          id: h.id, fromStatus: h.from_status, toStatus: h.to_status, actor: h.actor,
+          note: h.note, createdAt: h.created_at.toISOString(),
+        })),
+      }));
+      return { items, summary };
+    });
+  }
+
+  async getDailyTransferUsage(userId: string): Promise<DailyTransferLimitResponse> {
+    const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+    const [usage] = await queryRows<{ used: string; count: number }>(this.dataSource.manager,
+      `SELECT COALESCE(sum(amount), 0) AS used, count(*) AS count FROM transactions
+        WHERE user_id = $1 AND kind = 'TRANSFER' AND status IN ('COMPLETED', 'PENDING')
+          AND created_at >= $2 AND created_at < $3`, [userId, vnDayStart(date), vnDayEndExclusive(date)]);
+    const usedAmount = Number(usage.used);
+    return {
+      date, dailyLimit: DAILY_TRANSFER_LIMIT, perTransactionLimit: MAX_AMOUNT,
+      usedAmount, remainingAmount: Math.max(0, DAILY_TRANSFER_LIMIT - usedAmount), usedCount: usage.count,
+      utilizationPercent: Math.min(100, Math.round(usedAmount / DAILY_TRANSFER_LIMIT * 1000) / 10),
+    };
+  }
+
+  findStuck(olderThanSeconds: number, limit = RECOVERY_BATCH): Promise<TransactionRow[]> {
     return queryRows<TransactionRow>(
       this.dataSource.manager,
       `SELECT ${COLUMNS} FROM transactions

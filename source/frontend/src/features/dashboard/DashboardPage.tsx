@@ -1,3 +1,5 @@
+import { CashflowChart } from './CashflowChart';
+import { DailyLimitMeter } from './DailyLimitMeter';
 import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '../../api/dashboard/endpoints';
 import type { DegradedPart } from '../../api/dashboard/types';
@@ -24,10 +26,14 @@ export function DashboardPage() {
     <PageHeader title={`Xin chào, ${user?.fullName?.split(' ').pop() ?? 'bạn'}`} subtitle="Cùng xem tài khoản và những giao dịch mới nhất." />
     <AccountCards accounts={accounts} /><QuickActions actions={QUICK_ACTIONS} />
     <div className="mt-7 space-y-6">
-      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,3fr)_minmax(260px,2fr)]">
-        <RecentTransactions items={recentTransactions} degraded={degraded.includes(TRANSACTION_PART)} onRetry={dashboard.refetch} />
-        <MonthSummaryCard summary={monthSummary} degraded={degraded.includes(REPORT_PART)} onRetry={dashboard.refetch} />
+      <div className="grid items-stretch gap-5 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2 [&>section]:h-full"><CashflowChart /></div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-1">
+          <DailyLimitMeter />
+          <MonthSummaryCard summary={monthSummary} degraded={degraded.includes(REPORT_PART)} onRetry={dashboard.refetch} />
+        </div>
       </div>
+      <RecentTransactions items={recentTransactions} degraded={degraded.includes(TRANSACTION_PART)} onRetry={dashboard.refetch} />
     </div>
   </>;
 }

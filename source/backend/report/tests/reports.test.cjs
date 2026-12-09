@@ -278,6 +278,11 @@ test('PDF rejects over 5000 rows; CSV streams with one BOM and honors backpressu
   assert.equal(output[0], '\uFEFF');
   assert.equal(output.split('\uFEFF').length, 2);
   assert.ok(output.includes('Nguyễn Văn An'));
+  for (const label of [
+    'Báo cáo giao dịch', 'Tài khoản', 'Chủ tài khoản', 'Từ ngày', 'Đến ngày', 'Số liệu cập nhật đến',
+    'Thời điểm', 'Loại', 'Chiều', 'Đối tác', 'Số tiền (VND)', 'Trạng thái', 'Lý do thất bại',
+    'Mã tham chiếu', 'Tổng vào', 'Tổng ra',
+  ]) assert.ok(output.includes(`"${label}"`), `Missing Vietnamese CSV label: ${label}`);
   assert.equal(res.listenerCount('drain'), 0);
   assert.equal(res.listenerCount('close'), 0);
   assert.ok(chunks.length > 5000);

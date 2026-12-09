@@ -37,6 +37,7 @@ export interface ApiResponse<T> {
   status: number;
   data: T;
   replayed: boolean;
+  requestId?: string | null;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
@@ -47,7 +48,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
   if (!res.ok) throw new ApiRequestError(res.status, await readError(res));
   const data = res.status === 204 ? (undefined as T) : ((await res.json()) as T);
-  return { status: res.status, data, replayed: res.headers.get(REPLAYED_HEADER) === 'true' };
+  return { status: res.status, data, replayed: res.headers.get(REPLAYED_HEADER) === 'true', requestId: res.headers.get(REQUEST_ID_HEADER) };
 }
 
 /** Fetch through the authenticated client so exports can refresh an expired session too. */

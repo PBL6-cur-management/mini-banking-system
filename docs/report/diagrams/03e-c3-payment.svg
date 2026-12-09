@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg aria-label="Thành phần Payment Service" xmlns="http://www.w3.org/2000/svg" width="1100" height="460" viewBox="0 0 1100 460" role="img">
+  <rect x="0" y="0" width="1100" height="460" fill="#FFFFFF" />
+  <g data-layer="boundaries">
+    <rect x="24" y="24" width="1052" height="412" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5" stroke-dasharray="8 5" />
+  </g>
+  <g data-layer="connectors">
+    <polyline points="310,160 345,160 345,213 377,213" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="368,209 377,213 368,217" />
+    <polyline points="310,298 345,298 345,254 377,254" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="368,250 377,254 368,258" />
+    <polyline points="652,218 692,218 692,183 732,183" fill="none" stroke="#865B12" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#865B12" points="723,179 732,183 723,187" />
+    <polyline points="514,277 514,367 732,367" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#64748B" points="723,363 732,367 723,371" />
+  </g>
+  <g data-layer="components">
+    <text x="44" y="55" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="17" fill="#0F2942" font-weight="700" text-anchor="start" data-safe-width="1012">Payment Service · :3004</text>
+    <rect x="50" y="121" width="260" height="79" rx="7" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="66" y="155.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#3048D9" font-weight="700" text-anchor="start" data-safe-width="229">PaymentsController</text>
+    <text x="66" y="175.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="229">Tra cứu · /saved-bills</text>
+    <rect x="50" y="258" width="260" height="79" rx="7" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="66" y="292.3" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="16" fill="#3048D9" font-weight="700" text-anchor="start" data-safe-width="229">PaymentsController · nội bộ</text>
+    <text x="66" y="312.3" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="229">/internal/payments</text>
+    <rect x="377" y="190" width="275" height="87" rx="7" fill="#FFFFFF" stroke="#3048D9" stroke-width="1.5" />
+    <rect x="389" y="202" width="4" height="63" rx="2" fill="#3048D9" stroke="none" stroke-width="1.5" />
+    <text x="402" y="229.5" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="20" fill="#3048D9" font-weight="700" text-anchor="start" data-safe-width="235">PaymentsService</text>
+    <text x="402" y="249.5" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="235">Idempotency theo transaction_id</text>
+    <rect x="732" y="83" width="313" height="197" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="750" y="114" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#0F2942" font-weight="700" text-anchor="start" data-safe-width="274">ProviderSimulator</text>
+    <text x="750" y="135" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="274">Logic mô phỏng trong PaymentsService</text>
+    <rect x="750" y="147" width="277" height="34" rx="5" fill="#ECFDF5" stroke="none" stroke-width="1.5" />
+    <text x="762" y="169" font-family="'JetBrains Mono', Consolas, monospace" font-size="14" fill="#0F2942" font-weight="600" text-anchor="start" data-safe-width="104">PE0100123</text>
+    <text x="1015" y="169" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" fill="#1D6A49" font-weight="700" text-anchor="end" data-safe-width="125">SUCCEEDED</text>
+    <rect x="750" y="187" width="277" height="34" rx="5" fill="#FEF2F2" stroke="none" stroke-width="1.5" />
+    <text x="762" y="209" font-family="'JetBrains Mono', Consolas, monospace" font-size="14" fill="#0F2942" font-weight="600" text-anchor="start" data-safe-width="104">FAIL001</text>
+    <text x="1015" y="209" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" fill="#AC342F" font-weight="700" text-anchor="end" data-safe-width="125">DECLINED</text>
+    <rect x="750" y="227" width="277" height="34" rx="5" fill="#FEF3C7" stroke="none" stroke-width="1.5" />
+    <text x="762" y="249" font-family="'JetBrains Mono', Consolas, monospace" font-size="14" fill="#0F2942" font-weight="600" text-anchor="start" data-safe-width="104">SLOW001</text>
+    <text x="1015" y="249" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" fill="#865B12" font-weight="700" text-anchor="end" data-safe-width="125">Trễ 10 giây</text>
+    <path d="M732 331V405a156.5 10 0 0 0 313 0V331Z" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" />
+    <ellipse cx="888.5" cy="331" rx="156.5" ry="10" fill="#EFF6FF" stroke="#64748B" stroke-width="1.5" />
+    <text x="888.5" y="361" font-family="'JetBrains Mono', Consolas, monospace" font-size="17" fill="#0F2942" font-weight="700" text-anchor="middle" data-safe-width="291">payment_db</text>
+    <text x="888.5" y="379" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" fill="#334155" font-weight="400" text-anchor="middle" data-safe-width="291">billers · bills · payments · saved_bills</text>
+  </g>
+  <g data-layer="annotations" />
+</svg>

@@ -26,12 +26,15 @@ export function ConfirmTransferDialog({ draft, onBack }: { draft: TransferDraft;
   const navigate = useNavigate();
   const mutation = useMutation({
     mutationFn: () => submitOperation({ kind: 'TRANSFER', sourceNumber: draft.source.accountNumber, body: { ...draft.values, description: draft.values.description || undefined } }, key),
-    onSuccess: ({ data, replayed }) => {
+    onSuccess: (result) => {
+      const { data, replayed } = result;
+      const requestId = (result as { requestId?: string | null }).requestId ?? data.requestId;
+      void qc.invalidateQueries({ queryKey: ['daily-transfer-limit'] });
       qc.setQueryData(transactionQueryKey(data.id), data);
       void qc.invalidateQueries({ queryKey: ACCOUNTS_QUERY_KEY });
       void qc.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       void qc.invalidateQueries({ queryKey: TRANSACTIONS_QUERY_KEY, exact: true });
-      navigate(PATHS.transactionResult(data.id), { replace: true, state: { replayed } });
+      navigate(PATHS.transactionResult(data.id), { replace: true, state: { replayed, requestId } });
     },
   });
   const { values, source, recipient } = draft;

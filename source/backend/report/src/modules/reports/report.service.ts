@@ -38,11 +38,18 @@ export class ReportService {
     const [row] = await this.db.query('SELECT MAX(occurred_at) AS value FROM activity_records');
     return row.value ? new Date(row.value).toISOString() : null;
   }
-  private async activities(userId: string, from: string, to: string, accountId?: string): Promise<Activity[]> {
+  private async activities(
+    userId: string,
+    from: string,
+    to: string,
+    accountId?: string,
+    completedOnly = false,
+  ): Promise<Activity[]> {
     return this.db.query(
       `SELECT *,local_date::text AS local_date FROM activity_records WHERE local_date BETWEEN $2::date AND $3::date
       AND ((user_id=$1::uuid ${accountId ? 'AND account_id=$4::uuid' : ''}) OR
       (kind='TRANSFER' AND counterparty_user_id=$1::uuid ${accountId ? 'AND counterparty_account_id=$4::uuid' : ''}))
+      ${completedOnly ? "AND status='COMPLETED'" : ''}
       ORDER BY occurred_at,id`,
       accountId ? [userId, from, to, accountId] : [userId, from, to],
     );
@@ -130,6 +137,57 @@ export class ReportService {
       previousMonth,
       dataAsOf: await this.dataAsOf(),
     };
+  }
+  async cashflow(user: UserContext, days = 14, accountId?: string) {
+    const to = localDate();
+    const from = new Date(Date.parse(to) - (days - 1) * DAY).toISOString().slice(0, 10);
+    if (accountId) {
+      const [account] = await this.db.query(
+        `SELECT 1 FROM activity_records WHERE (account_id=$2::uuid AND user_id=$1::uuid)
+        OR (counterparty_account_id=$2::uuid AND counterparty_user_id=$1::uuid) LIMIT 1`,
+        [user.id, accountId],
+      );
+      if (!account)
+        throw new ApiError(HttpStatus.NOT_FOUND, {
+          code: 'ACCOUNT_NOT_FOUND',
+          message: 'Account not found in report data',
+        });
+    }
+    const rows = await this.activities(user.id, from, to, accountId, true);
+    const series = dates(from, to).map((date) => ({
+      date,
+      label: `${date.slice(8, 10)}/${date.slice(5, 7)}`,
+      inflow: 0,
+      outflow: 0,
+      net: 0,
+      count: 0,
+    }));
+    const daily = new Map(series.map((day) => [day.date, day]));
+    const totals = { inflow: 0, outflow: 0, net: 0, count: 0 };
+    const byKind = { transferIn: 0, transferOut: 0, deposit: 0, withdrawal: 0, billPayment: 0 };
+    for (const row of rows) {
+      const day = daily.get(row.local_date)!;
+      const amount = Number(row.amount);
+      for (const direction of this.directions(row, user.id, accountId)) {
+        if (direction === 'IN') {
+          day.inflow += amount;
+          totals.inflow += amount;
+          if (row.kind === 'TRANSFER') byKind.transferIn += amount;
+          else if (row.kind === 'DEPOSIT') byKind.deposit += amount;
+        } else {
+          day.outflow += amount;
+          totals.outflow += amount;
+          if (row.kind === 'TRANSFER') byKind.transferOut += amount;
+          else if (row.kind === 'WITHDRAWAL') byKind.withdrawal += amount;
+          else if (row.kind === 'BILL_PAYMENT') byKind.billPayment += amount;
+        }
+        day.net = day.inflow - day.outflow;
+        day.count++;
+        totals.count++;
+      }
+    }
+    totals.net = totals.inflow - totals.outflow;
+    return { days, from, to, dataAsOf: await this.dataAsOf(), totals, byKind, series };
   }
   async transactions(user: UserContext, accountId: string, from: string, to: string) {
     dateRange(from, to);
