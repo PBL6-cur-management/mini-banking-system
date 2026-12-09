@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="820" viewBox="0 0 1380 820">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#475569" stroke-width="1.5"/></marker></defs>
+<rect width="1380" height="820" fill="#FFFFFF"/>
+<rect x="240" y="32" width="880" height="756" rx="6" fill="#FAFBFE" stroke="#CBD5E1" stroke-width="1.8"/>
+<text x="680" y="62" font-family="'Segoe UI', Arial, sans-serif" font-size="16" font-weight="700" fill="#0F2942" text-anchor="middle">Hệ thống Ngân hàng số MiniBank</text>
+<ellipse cx="475" cy="105" rx="165" ry="26" fill="#EFF6FF" stroke="#3048D9" stroke-width="1.8"/>
+<text x="475" y="109.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Mở/Đóng tài khoản &amp; Người nhận</text>
+<ellipse cx="475" cy="173" rx="165" ry="26" fill="#EFF6FF" stroke="#3048D9" stroke-width="1.8"/>
+<text x="475" y="177.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Chuyển tiền đơn &amp; Chuyển theo lô</text>
+<ellipse cx="475" cy="241" rx="165" ry="26" fill="#EFF6FF" stroke="#3048D9" stroke-width="1.8"/>
+<text x="475" y="245.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Tra cứu &amp; Thanh toán hóa đơn</text>
+<ellipse cx="475" cy="309" rx="165" ry="26" fill="#EFF6FF" stroke="#3048D9" stroke-width="1.8"/>
+<text x="475" y="313.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Xem dòng tiền 14 ngày &amp; Lịch sử</text>
+<ellipse cx="475" cy="377" rx="165" ry="26" fill="#F8FAFC" stroke="#0F2942" stroke-width="1.8"/>
+<text x="475" y="381.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Đăng ký, Đăng nhập &amp; Hồ sơ</text>
+<ellipse cx="475" cy="445" rx="165" ry="26" fill="#ECFDF5" stroke="#1D6A49" stroke-width="1.8"/>
+<text x="475" y="449.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Tra cứu &amp; Quản lý khách hàng</text>
+<ellipse cx="475" cy="513" rx="165" ry="26" fill="#ECFDF5" stroke="#1D6A49" stroke-width="1.8"/>
+<text x="475" y="517.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Nạp &amp; Rút tiền mặt tại quầy</text>
+<ellipse cx="475" cy="581" rx="165" ry="26" fill="#ECFDF5" stroke="#1D6A49" stroke-width="1.8"/>
+<text x="475" y="585.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Khóa / Mở khóa tài khoản</text>
+<ellipse cx="475" cy="649" rx="165" ry="26" fill="#ECFDF5" stroke="#1D6A49" stroke-width="1.8"/>
+<text x="475" y="653.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Giám sát hệ thống &amp; Giao dịch</text>
+<ellipse cx="475" cy="717" rx="165" ry="26" fill="#ECFDF5" stroke="#1D6A49" stroke-width="1.8"/>
+<text x="475" y="721.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Báo cáo ngày &amp; Thu hộ hóa đơn</text>
+<ellipse cx="900" cy="173" rx="155" ry="26" fill="#F8FAFC" stroke="#0F2942" stroke-width="1.8"/>
+<text x="900" y="177.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Hoàn tiền tự động khi đối tác lỗi</text>
+<ellipse cx="900" cy="309" rx="155" ry="26" fill="#F8FAFC" stroke="#0F2942" stroke-width="1.8"/>
+<text x="900" y="313.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">In biên lai &amp; Xuất sao kê</text>
+<ellipse cx="900" cy="649" rx="155" ry="26" fill="#F8FAFC" stroke="#0F2942" stroke-width="1.8"/>
+<text x="900" y="653.5" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1E293B" text-anchor="middle">Xử lý giao dịch bị gián đoạn</text>
+<line x1="151.0" y1="241.0" x2="310.0" y2="105.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="241.0" x2="310.0" y2="173.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="241.0" x2="310.0" y2="241.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="241.0" x2="310.0" y2="309.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="241.0" x2="310.0" y2="377.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="581.0" x2="310.0" y2="377.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="581.0" x2="310.0" y2="445.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="581.0" x2="310.0" y2="513.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="581.0" x2="310.0" y2="581.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="581.0" x2="310.0" y2="649.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="151.0" y1="581.0" x2="310.0" y2="717.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="640.0" y1="241.0" x2="1216.0" y2="241.0" stroke="#475569" stroke-width="1.5"/>
+<line x1="745.0" y1="173.0" x2="640.0" y2="241.0" stroke="#475569" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<rect x="662.5" y="189.0" width="60" height="16" rx="3" fill="#FFFFFF"/>
+<text x="692.5" y="201.0" font-family="'Segoe UI', Arial, sans-serif" font-size="11" font-weight="500" fill="#475569" text-anchor="middle">«extend»</text>
+<line x1="745.0" y1="309.0" x2="640.0" y2="309.0" stroke="#475569" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<rect x="662.5" y="291.0" width="60" height="16" rx="3" fill="#FFFFFF"/>
+<text x="692.5" y="303.0" font-family="'Segoe UI', Arial, sans-serif" font-size="11" font-weight="500" fill="#475569" text-anchor="middle">«extend»</text>
+<line x1="745.0" y1="649.0" x2="640.0" y2="649.0" stroke="#475569" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<rect x="662.5" y="631.0" width="60" height="16" rx="3" fill="#FFFFFF"/>
+<text x="692.5" y="643.0" font-family="'Segoe UI', Arial, sans-serif" font-size="11" font-weight="500" fill="#475569" text-anchor="middle">«extend»</text>
+<g stroke="#3048D9" stroke-width="2.2" fill="none" stroke-linecap="round"><circle cx="125" cy="203" r="11" fill="#EFF3FB"/><line x1="125" y1="214" x2="125" y2="249"/><line x1="106" y1="224" x2="144" y2="224"/><line x1="125" y1="249" x2="110" y2="275"/><line x1="125" y1="249" x2="140" y2="275"/></g>
+<text x="125" y="295" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1E293B" text-anchor="middle">Khách hàng</text>
+<g stroke="#1D6A49" stroke-width="2.2" fill="none" stroke-linecap="round"><circle cx="125" cy="543" r="11" fill="#EFF3FB"/><line x1="125" y1="554" x2="125" y2="589"/><line x1="106" y1="564" x2="144" y2="564"/><line x1="125" y1="589" x2="110" y2="615"/><line x1="125" y1="589" x2="140" y2="615"/></g>
+<text x="125" y="635" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1E293B" text-anchor="middle">Nhân viên ngân hàng</text>
+<g stroke="#475569" stroke-width="2.2" fill="none" stroke-linecap="round"><circle cx="1235" cy="220" r="11" fill="#EFF3FB"/><line x1="1235" y1="231" x2="1235" y2="266"/><line x1="1216" y1="241" x2="1254" y2="241"/><line x1="1235" y1="266" x2="1220" y2="292"/><line x1="1235" y1="266" x2="1250" y2="292"/></g>
+<text x="1235" y="312" font-family="'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#475569" text-anchor="middle">«tác nhân ngoài»</text>
+<text x="1235" y="328" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1E293B" text-anchor="middle">Nhà cung cấp hóa đơn</text>
+<text x="1235" y="345" font-family="'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#475569" text-anchor="middle">EVN · Cấp nước · VNPT</text>
+</svg>
