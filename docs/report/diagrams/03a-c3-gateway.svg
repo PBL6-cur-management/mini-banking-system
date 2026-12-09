@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg aria-label="Thành phần API Gateway" xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img">
+  <rect x="0" y="0" width="1200" height="520" fill="#FFFFFF" />
+  <g data-layer="boundaries">
+    <rect x="24" y="24" width="1152" height="472" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5" stroke-dasharray="8 5" />
+  </g>
+  <g data-layer="connectors">
+    <polyline points="306,126 352,126" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="343,122 352,126 343,130" />
+    <polyline points="570,126 860,126 860,263" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="864,254 860,263 856,254" />
+    <polyline points="860,126 963,126" fill="none" stroke="#865B12" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#865B12" points="954,122 963,126 954,130" />
+    <circle cx="860" cy="126" r="3.2" fill="#3048D9" />
+    <polyline points="1055,173 1055,263" fill="none" stroke="#865B12" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#865B12" points="1059,254 1055,263 1051,254" />
+    <polyline points="461,165 461,213 210,213 210,263" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="214,254 210,263 206,254" />
+    <polyline points="461,213 571,213 571,263" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="575,254 571,263 567,254" />
+    <circle cx="461" cy="213" r="3.2" fill="#3048D9" />
+    <polyline points="940,364 940,440 210,440 210,364" fill="none" stroke="#865B12" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#865B12" points="206,373 210,364 214,373" />
+  </g>
+  <g data-layer="components">
+    <text x="44" y="55" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="17" fill="#0F2942" font-weight="700" text-anchor="start" data-safe-width="1112">API Gateway · NestJS :3000</text>
+    <rect x="50" y="88" width="256" height="77" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+    <g transform="translate(66 113.0) scale(1.125)" fill="none" stroke="#0F2942" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 2H5v20h14V8m-2-6v6h5Zm-9 9h7m-7 4h7m-7 4h4" />
+    </g>
+    <text x="105" y="121.30000000000001" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="16" fill="#0F2942" font-weight="700" text-anchor="start" data-safe-width="186">RequestIdMiddleware</text>
+    <text x="105" y="141.3" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="186">Gắn mã yêu cầu</text>
+    <rect x="352" y="88" width="218" height="77" rx="7" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="1.5" />
+    <g transform="translate(368 113.0) scale(1.125)" fill="none" stroke="#3048D9" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2 21 5v6c0 5-4 9-9 11-5-2-9-6-9-11V5Z m-4 10 3 3 5-6" />
+    </g>
+    <text x="407" y="121.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#3048D9" font-weight="700" text-anchor="start" data-safe-width="148">JwtAuthGuard</text>
+    <text x="407" y="141.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="148">Xác thực JWT</text>
+    <rect x="963" y="105" width="184" height="68" rx="7" fill="#FEF3C7" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="979" y="133.8" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="16" fill="#865B12" font-weight="700" text-anchor="start" data-safe-width="153">ThrottlerGuard</text>
+    <text x="979" y="153.8" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="153">POST /api/auth/login</text>
+    <rect x="50" y="263" width="320" height="101" rx="7" fill="#FFFFFF" stroke="#865B12" stroke-width="1.5" />
+    <rect x="62" y="275" width="4" height="77" rx="2" fill="#865B12" stroke="none" stroke-width="1.5" />
+    <text x="75" y="298.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#865B12" font-weight="700" text-anchor="start" data-safe-width="280">OpsController</text>
+    <text x="75" y="318.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="280">/api/ops/*</text>
+    <text x="75" y="338.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="280">CircuitBreakerService</text>
+    <rect x="420" y="263" width="302" height="101" rx="7" fill="#FFFFFF" stroke="#3048D9" stroke-width="1.5" />
+    <rect x="432" y="275" width="4" height="77" rx="2" fill="#3048D9" stroke="none" stroke-width="1.5" />
+    <text x="445" y="298.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#3048D9" font-weight="700" text-anchor="start" data-safe-width="262">DashboardService</text>
+    <text x="445" y="318.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="262">/api/dashboard</text>
+    <text x="445" y="338.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="262">API Composition</text>
+    <rect x="770" y="263" width="377" height="101" rx="7" fill="#FFFFFF" stroke="#1D6A49" stroke-width="1.5" />
+    <rect x="782" y="275" width="4" height="77" rx="2" fill="#1D6A49" stroke="none" stroke-width="1.5" />
+    <text x="795" y="298.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#1D6A49" font-weight="700" text-anchor="start" data-safe-width="337">ProxyService + RouteTable</text>
+    <text x="795" y="318.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="337">Streaming HTTP tới 5 dịch vụ</text>
+    <text x="795" y="338.9" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="337">Chặn /internal/*</text>
+  </g>
+  <g data-layer="annotations">
+    <rect x="451.0" y="409" width="240" height="21" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1.5" />
+    <text x="571" y="424" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" fill="#865B12" font-weight="600" text-anchor="middle" data-safe-width="230">Kiểm tra trạng thái circuit breaker</text>
+  </g>
+</svg>

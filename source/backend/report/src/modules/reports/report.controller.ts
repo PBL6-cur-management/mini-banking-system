@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import PDFDocument from 'pdfkit';
 import { Auth, CurrentUser } from '../../common/auth/auth.decorators';
 import { Role, UserContext } from '../../common/auth/user-context';
-import { BillerQuery, DailyQuery, ExportQuery, MonthlyQuery } from './report.dto';
+import { BillerQuery, CashflowQuery, DailyQuery, ExportQuery, MonthlyQuery } from './report.dto';
 import { ReportService } from './report.service';
 import { csv } from './report.utils';
 import { ApiError } from '../../common/api-error';
@@ -49,6 +49,12 @@ export class ReportController {
     return this.reports.monthly(user, query.month, query.accountId);
   }
 
+  @Get('cashflow')
+  @Auth(Role.CUSTOMER)
+  cashflow(@CurrentUser() user: UserContext, @Query() query: CashflowQuery) {
+    return this.reports.cashflow(user, query.days, query.accountId);
+  }
+
   @Get('transactions/export')
   @Auth(Role.CUSTOMER)
   async transactions(
@@ -64,21 +70,21 @@ export class ReportController {
     const filename = `transactions-${report.accountNumber || report.accountId}-${report.from}-${report.to}`;
     if (query.format === 'csv') {
       function* lines(): Generator<unknown[]> {
-        yield ['B?o c?o giao d?ch'];
-        yield ['T?i kho?n', report.accountNumber];
-        yield ['Ch? t?i kho?n', report.ownerName];
-        yield ['T? ng?y', report.from];
-        yield ['??n ng?y', report.to];
-        yield ['S? li?u c?p nh?t ??n', report.dataAsOf];
+        yield ['Báo cáo giao dịch'];
+        yield ['Tài khoản', report.accountNumber];
+        yield ['Chủ tài khoản', report.ownerName];
+        yield ['Từ ngày', report.from];
+        yield ['Đến ngày', report.to];
+        yield ['Số liệu cập nhật đến', report.dataAsOf];
         yield [
-          'Th?i ?i?m',
-          'Lo?i',
-          'Chi?u',
-          '??i t?c',
-          'S? ti?n (VND)',
-          'Tr?ng th?i',
-          'L? do th?t b?i',
-          'M? tham chi?u',
+          'Thời điểm',
+          'Loại',
+          'Chiều',
+          'Đối tác',
+          'Số tiền (VND)',
+          'Trạng thái',
+          'Lý do thất bại',
+          'Mã tham chiếu',
         ];
         for (const row of report.rows)
           yield [
@@ -91,8 +97,8 @@ export class ReportController {
             row.failureReason,
             row.referenceId,
           ];
-        yield ['T?ng v?o', report.totals.in];
-        yield ['T?ng ra', report.totals.out];
+        yield ['Tổng vào', report.totals.in];
+        yield ['Tổng ra', report.totals.out];
       }
       await streamCsv(res, lines(), filename + '.csv', report.dataAsOf);
       return;

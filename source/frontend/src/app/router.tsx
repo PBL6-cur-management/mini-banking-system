@@ -1,3 +1,4 @@
+import { StaffSoaOpsPage } from '../features/staff-ops/StaffSoaOpsPage';
 import { Navigate, createBrowserRouter } from 'react-router';
 import { RequireRole } from '../auth/RequireRole';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -68,6 +69,7 @@ export const router = createBrowserRouter([
           { path: PATHS.staff.counter, element: <CounterPage /> },
           { path: '/staff/accounts/:id', element: <StaffAccountPage /> },
           { path: PATHS.staff.customerPattern, element: <StaffCustomerPage /> },
+          { path: PATHS.staff.soaOps, element: <StaffSoaOpsPage /> },
           { path: PATHS.staff.transactions, element: <TransactionMonitorPage /> },
           { path: PATHS.staff.reports, element: <StaffReportsPage /> },
           { path: '/staff/transactions/:id', element: <StaffTransactionPage /> },

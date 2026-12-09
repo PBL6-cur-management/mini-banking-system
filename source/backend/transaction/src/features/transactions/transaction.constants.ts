@@ -6,3 +6,5 @@ export const BILL_CODE_MAX_LENGTH = 20;
 export const ACCOUNT_NUMBER_PATTERN = /^\d{10}$/;
 export const DATE_KEY_LENGTH = 10; // YYYY-MM-DD
 export const REQUEST_PATH_BUDGET_MS = 9_000;
+export const DAILY_TRANSFER_LIMIT = 100_000_000;
+export const RECOVERY_BATCH = 50;

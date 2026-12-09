@@ -10,6 +10,9 @@ export const config = {
   port: Number(required('PORT')),
   corsOrigins: required('CORS_ORIGINS').split(','),
   jwtSecret: required('JWT_SECRET'),
+  rabbitmqMgmtUrl: process.env.RABBITMQ_MGMT_URL ?? 'http://rabbitmq:15672',
+  rabbitmqUser: process.env.RABBITMQ_USER ?? 'minibank',
+  rabbitmqPass: process.env.RABBITMQ_PASS ?? 'minibank_pass',
   upstream: {
     identity: required('IDENTITY_URL'),
     account: required('ACCOUNT_URL'),

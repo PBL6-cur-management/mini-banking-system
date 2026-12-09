@@ -18,7 +18,7 @@ export function AppShell({ nav, profilePath, brandLabel, dark }: {
   const navLinks = (close = false) => nav.map((item) => <NavLink key={item.to} to={item.to} end={item.to === '/'} className="nav-link" onClick={() => { if (close) setMenuOpen(false); }}><item.icon aria-hidden="true" className="size-[18px] shrink-0" />{item.label}</NavLink>);
   return <div className="flex min-h-screen bg-surface text-ink">
     <a href="#main-content" className="skip-link">Đến nội dung chính</a>
-    <aside className="app-sidebar no-print hidden shrink-0 md:block"><div className="sticky top-0 flex h-dvh flex-col overflow-y-auto px-3 py-7">
+    <aside className="app-sidebar no-print sticky top-0 hidden h-dvh shrink-0 self-start md:block"><div className="flex h-full flex-col overflow-y-auto px-3 py-7">
       <Link to={nav[0].to} className="mb-1 px-3 text-[23px] font-bold tracking-tight text-ink">Mini<span className="text-brand-600">Bank</span></Link>
       <p className="mb-8 px-3 text-xs sidebar-caption">{brandLabel}</p>
       <nav aria-label="Điều hướng chính" className="space-y-1">{navLinks()}</nav>

@@ -29,3 +29,11 @@ export interface BillerReportDto {
   dataAsOf: string | null;
 }
 export interface ExportQuery { accountId: string; from: string; to: string }
+
+export interface CashflowDayPoint { date: string; label: string; inflow: number; outflow: number; net: number; count: number }
+export interface CashflowResponse {
+ days: number; from: string; to: string; dataAsOf: string | null;
+ totals: { inflow: number; outflow: number; net: number; count: number };
+ byKind: { transferIn: number; transferOut: number; deposit: number; withdrawal: number; billPayment: number };
+ series: CashflowDayPoint[];
+}

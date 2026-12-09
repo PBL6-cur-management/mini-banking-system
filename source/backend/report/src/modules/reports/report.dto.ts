@@ -1,7 +1,12 @@
-﻿import { IsIn, IsOptional, IsUUID, Matches } from 'class-validator';
+﻿import { Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
 
 export class MonthlyQuery {
   @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) month?: string;
+  @IsOptional() @IsUUID() accountId?: string;
+}
+export class CashflowQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(7) @Max(30) days?: number = 14;
   @IsOptional() @IsUUID() accountId?: string;
 }
 export class ExportQuery {

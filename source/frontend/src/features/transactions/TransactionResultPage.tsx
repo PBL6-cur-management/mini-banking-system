@@ -21,7 +21,8 @@ import { REPORTS_QUERY_KEY } from '../reports/report-utils';
 
 export function TransactionResultPage() {
   const { id = '' } = useParams();
-  const replayed = (useLocation().state as { replayed?: boolean } | null)?.replayed === true;
+  const locationState = useLocation().state as { replayed?: boolean; requestId?: string | null } | null;
+  const replayed = locationState?.replayed === true;
   const tracking = useTransaction(id);
   const { data: t, isError, error, refetch } = tracking;
   const qc = useQueryClient();
@@ -35,6 +36,7 @@ export function TransactionResultPage() {
       void qc.invalidateQueries({ queryKey: BILLS_QUERY_KEY });
       void qc.invalidateQueries({ queryKey: SAVED_BILLS_QUERY_KEY });
       void qc.invalidateQueries({ queryKey: REPORTS_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: ['daily-transfer-limit'] });
     }
   }, [final, qc]);
 
@@ -56,16 +58,16 @@ export function TransactionResultPage() {
           </dd>
         </div>
       </dl>
-      <ResultActions transaction={t} />
+      <ResultActions transaction={t} requestId={locationState?.requestId ?? t.requestId} />
     </Card>
   );
 }
 
-function ResultActions({ transaction: t }: { transaction: TransactionDto }) {
+function ResultActions({ transaction: t, requestId }: { transaction: TransactionDto; requestId?: string | null }) {
   const transferDone = t.kind === 'TRANSFER' && t.status === 'COMPLETED';
   return (
     <div className="no-print mt-6 flex flex-wrap gap-2 border-t border-gray-200 pt-5">
-      {t.status === 'COMPLETED' && <LinkButton to={PATHS.receipt(t.id)}>Xem biên lai</LinkButton>}
+      {t.status === 'COMPLETED' && <Link to={PATHS.receipt(t.id)} state={{ requestId }} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 font-medium text-white hover:bg-brand-700">Xem &amp; in biên lai</Link>}
       {transferDone && t.toAccountNumber && <SaveRecipientAction accountNumber={t.toAccountNumber} />}
       {t.kind === 'TRANSFER' && <LinkButton to={PATHS.transfer} secondary>Giao dịch mới</LinkButton>}
       {t.kind === 'BILL_PAYMENT' && <LinkButton to={PATHS.bills} secondary>Thanh toán hóa đơn khác</LinkButton>}

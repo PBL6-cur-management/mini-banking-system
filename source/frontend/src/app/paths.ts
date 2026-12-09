@@ -15,6 +15,7 @@ export const PATHS = {
   transactionResult: (id: string) => `/transactions/${id}/result`,
   receipt: (id: string) => `/transactions/${id}/receipt`,
   staff: {
+    soaOps: '/staff/soa-ops',
     counter: '/staff/counter',
     account: (id: string) => `/staff/accounts/${id}`,
     root: '/staff',

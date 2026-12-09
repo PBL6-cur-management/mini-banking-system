@@ -6,6 +6,7 @@ export type FailureReason =
   | 'PAYMENT_DECLINED' | 'PAYMENT_UNAVAILABLE' | 'TIMEOUT_CANCELLED';
 
 export interface TransactionDto {
+  requestId?: string | null;
   id: string;
   kind: TxnKind;
   status: TxnStatus;
@@ -32,3 +33,7 @@ export interface TransactionsQuery {
 export interface StaffTransactionDto extends TransactionDto { userId: string }
 export interface StatusHistoryDto { fromStatus: TxnStatus | null; toStatus: TxnStatus; actor: Actor; note: string | null; createdAt: string }
 export interface TransactionDetailForStaffDto extends StaffTransactionDto { history: StatusHistoryDto[] }
+
+export interface DailyTransferLimitResponse {
+ date: string; dailyLimit: number; perTransactionLimit: number; usedAmount: number; remainingAmount: number; usedCount: number; utilizationPercent: number;
+}

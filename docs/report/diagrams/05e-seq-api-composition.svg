@@ -1,0 +1,99 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="748" viewBox="0 0 1340 748" role="img">
+  <title>API Composition GET /api/dashboard và graceful degradation</title>
+  <rect x="0" y="0" width="1340" height="748" rx="0" fill="#FFFFFF" stroke="none" />
+  <g id="fragment-frames">
+    <rect x="338.0" y="422.0" width="970.0" height="161.0" rx="0" fill="none" stroke="#334155" stroke-width="1.4" />
+    <polyline points="338.0,491.0 1308.0,491.0" fill="none" stroke="#334155" stroke-width="1.2" stroke-dasharray="7,5" stroke-linejoin="round" stroke-linecap="round" />
+    <rect x="330.0" y="165.0" width="986.0" height="438.0" rx="0" fill="none" stroke="#334155" stroke-width="1.4" />
+    <polyline points="330.0,269.0 1316.0,269.0" fill="none" stroke="#334155" stroke-width="1.2" stroke-dasharray="7,5" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="330.0,359.0 1316.0,359.0" fill="none" stroke="#334155" stroke-width="1.2" stroke-dasharray="7,5" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <g id="lifelines">
+    <polyline points="114.0,72.0 114.0,724.0" fill="none" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,5" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="392.0,72.0 392.0,724.0" fill="none" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,5" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="670.0,72.0 670.0,724.0" fill="none" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,5" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="948.0,72.0 948.0,724.0" fill="none" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,5" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="1226.0,72.0 1226.0,724.0" fill="none" stroke="#64748B" stroke-width="1.2" stroke-dasharray="5,5" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <g id="activations">
+    <rect x="664.0" y="214.0" width="12" height="47.0" rx="0" fill="#DBEAFE" stroke="#3048D9" stroke-width="1.2" />
+    <rect x="942.0" y="304.0" width="12" height="47.0" rx="0" fill="#DBEAFE" stroke="#3048D9" stroke-width="1.2" />
+    <rect x="1220.0" y="394.0" width="12" height="181.0" rx="0" fill="#DBEAFE" stroke="#3048D9" stroke-width="1.2" />
+    <rect x="386.0" y="121" width="12" height="593.0" rx="0" fill="#DBEAFE" stroke="#3048D9" stroke-width="1.2" />
+    <rect x="108.0" y="121" width="12" height="593.0" rx="0" fill="#DBEAFE" stroke="#3048D9" stroke-width="1.2" />
+  </g>
+  <g id="participants">
+    <rect x="24.0" y="24" width="180" height="48" rx="4" fill="#F8FAFC" stroke="#334155" stroke-width="1.4" />
+    <text x="114.0" y="53" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" fill="#0F2942" text-anchor="middle">Web SPA</text>
+    <rect x="302.0" y="24" width="180" height="48" rx="4" fill="#F8FAFC" stroke="#334155" stroke-width="1.4" />
+    <text x="392.0" y="46" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" fill="#0F2942" text-anchor="middle">API Gateway</text>
+    <text x="392.0" y="63" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" fill="#0F2942" text-anchor="middle">(DashboardService)</text>
+    <rect x="580.0" y="24" width="180" height="48" rx="4" fill="#F8FAFC" stroke="#334155" stroke-width="1.4" />
+    <text x="670.0" y="53" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" fill="#0F2942" text-anchor="middle">Account Service</text>
+    <rect x="858.0" y="24" width="180" height="48" rx="4" fill="#F8FAFC" stroke="#334155" stroke-width="1.4" />
+    <text x="948.0" y="53" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" fill="#0F2942" text-anchor="middle">Transaction Service</text>
+    <rect x="1136.0" y="24" width="180" height="48" rx="4" fill="#F8FAFC" stroke="#334155" stroke-width="1.4" />
+    <text x="1226.0" y="53" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" fill="#0F2942" text-anchor="middle">Report Service</text>
+  </g>
+  <g id="fragment-labels">
+    <polygon points="338.0,422.0 384.0,422.0 384.0,434.0 376.0,442.0 338.0,442.0" fill="#F1F5F9" stroke="#334155" stroke-width="1.4" stroke-linejoin="round" />
+    <text x="359.0" y="437.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#334155" text-anchor="middle">alt</text>
+    <rect x="399.0" y="423.0" width="93.0" height="20" rx="4" fill="#FFFFFF" stroke="none" />
+    <text x="406.0" y="437.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#334155" text-anchor="start">[Report UP]</text>
+    <rect x="399.0" y="492.0" width="182.6" height="20" rx="4" fill="#FFFFFF" stroke="none" />
+    <text x="406.0" y="506.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#334155" text-anchor="start">[Report DOWN / timeout]</text>
+    <polygon points="330.0,165.0 376.0,165.0 376.0,177.0 368.0,185.0 330.0,185.0" fill="#F1F5F9" stroke="#334155" stroke-width="1.4" stroke-linejoin="round" />
+    <text x="351.0" y="180.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700" fill="#334155" text-anchor="middle">par</text>
+    <rect x="399.0" y="166.0" width="308.6" height="20" rx="4" fill="#FFFFFF" stroke="none" />
+    <text x="406.0" y="180.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#334155" text-anchor="start">[Promise.allSettled · AbortSignal.timeout]</text>
+  </g>
+  <g id="messages">
+    <polyline points="120.0,127.0 386.0,127.0" fill="none" stroke="#0F2942" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+    <polygon points="386.0,127.0 376.0,122.0 376.0,132.0" fill="#0F2942" stroke="#0F2942" stroke-width="1" stroke-linejoin="round" />
+    <rect x="149.7" y="86" width="206.7" height="37" rx="3" fill="#FFFFFF" stroke="none" />
+    <text x="253.0" y="102" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">GET /api/dashboard</text>
+    <text x="253.0" y="118" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">Authorization: Bearer JWT</text>
+    <polygon points="410.0,105.0 506.2,105.0 515.2,114.0 515.2,149.0 410.0,149.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2" stroke-linejoin="round" />
+    <polyline points="506.2,105.0 506.2,114.0 515.2,114.0" fill="none" stroke="#64748B" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="419.0" y="121.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="500" fill="#0F2942" text-anchor="start">Xác thực JWT</text>
+    <text x="419.0" y="138.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="500" fill="#0F2942" text-anchor="start">gắn X-User-*</text>
+    <polyline points="398.0,220.0 664.0,220.0" fill="none" stroke="#0F2942" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+    <polygon points="664.0,220.0 654.0,215.0 654.0,225.0" fill="#0F2942" stroke="#0F2942" stroke-width="1" stroke-linejoin="round" />
+    <rect x="471.0" y="195.0" width="120.0" height="21" rx="3" fill="#FFFFFF" stroke="none" />
+    <text x="531.0" y="211.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">GET /accounts</text>
+    <polyline points="664.0,255.0 398.0,255.0" fill="none" stroke="#0F2942" stroke-width="1.7" stroke-dasharray="7,5" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="408.0,260.0 398.0,255.0 408.0,250.0" fill="none" stroke="#0F2942" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+    <rect x="421.8" y="230.0" width="218.4" height="21" rx="3" fill="#FFFFFF" stroke="none" />
+    <text x="531.0" y="246.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">200 OK · accounts (bắt buộc)</text>
+    <polyline points="398.0,310.0 942.0,310.0" fill="none" stroke="#0F2942" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+    <polygon points="942.0,310.0 932.0,305.0 932.0,315.0" fill="#0F2942" stroke="#0F2942" stroke-width="1" stroke-linejoin="round" />
+    <rect x="554.5" y="285.0" width="231.0" height="21" rx="3" fill="#FFFFFF" stroke="none" />
+    <text x="670.0" y="301.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">GET /transactions?pageSize=5</text>
+    <polyline points="942.0,345.0 398.0,345.0" fill="none" stroke="#0F2942" stroke-width="1.7" stroke-dasharray="7,5" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="408.0,350.0 398.0,345.0 408.0,340.0" fill="none" stroke="#0F2942" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+    <rect x="582.0" y="320.0" width="176.0" height="21" rx="3" fill="#FFFFFF" stroke="none" />
+    <text x="670.0" y="336.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">200 OK · recent items</text>
+    <polyline points="398.0,400.0 1220.0,400.0" fill="none" stroke="#0F2942" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+    <polygon points="1220.0,400.0 1210.0,395.0 1210.0,405.0" fill="#0F2942" stroke="#0F2942" stroke-width="1" stroke-linejoin="round" />
+    <rect x="723.0" y="375.0" width="171.9" height="21" rx="3" fill="#FFFFFF" stroke="none" />
+    <text x="809.0" y="391.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">GET /reports/monthly</text>
+    <polyline points="1220.0,477.0 398.0,477.0" fill="none" stroke="#0F2942" stroke-width="1.7" stroke-dasharray="7,5" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="408.0,482.0 398.0,477.0 408.0,472.0" fill="none" stroke="#0F2942" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+    <rect x="705.3" y="452.0" width="207.4" height="21" rx="3" fill="#FFFFFF" stroke="none" />
+    <text x="809.0" y="468.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">200 OK · monthly summary</text>
+    <polygon points="410.0,519.0 547.6,519.0 556.6,528.0 556.6,563.0 410.0,563.0" fill="#FEF2F2" stroke="#AC342F" stroke-width="1.2" stroke-linejoin="round" />
+    <polyline points="547.6,519.0 547.6,528.0 556.6,528.0" fill="none" stroke="#AC342F" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="419.0" y="535.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="500" fill="#AC342F" text-anchor="start">monthSummary: null</text>
+    <text x="419.0" y="552.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="500" fill="#AC342F" text-anchor="start">degraded: ['report']</text>
+    <polygon points="410.0,613.0 559.4,613.0 568.4,622.0 568.4,657.0 410.0,657.0" fill="#F0FDF4" stroke="#1D6A49" stroke-width="1.2" stroke-linejoin="round" />
+    <polyline points="559.4,613.0 559.4,622.0 568.4,622.0" fill="none" stroke="#1D6A49" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="419.0" y="629.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="500" fill="#0F2942" text-anchor="start">Merge: accounts +</text>
+    <text x="419.0" y="646.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="500" fill="#0F2942" text-anchor="start">transactions + report</text>
+    <polyline points="386.0,708.0 120.0,708.0" fill="none" stroke="#0F2942" stroke-width="1.7" stroke-dasharray="7,5" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="130.0,713.0 120.0,708.0 130.0,703.0" fill="none" stroke="#0F2942" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+    <rect x="154.1" y="667.0" width="197.8" height="37" rx="3" fill="#FFFFFF" stroke="none" />
+    <text x="253.0" y="683.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">200 OK · composite JSON</text>
+    <text x="253.0" y="699.0" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="500" fill="#0F2942" text-anchor="middle">(Graceful Degradation)</text>
+  </g>
+</svg>

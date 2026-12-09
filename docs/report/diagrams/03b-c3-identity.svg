@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg aria-label="Thành phần Identity Service" xmlns="http://www.w3.org/2000/svg" width="1100" height="460" viewBox="0 0 1100 460" role="img">
+  <rect x="0" y="0" width="1100" height="460" fill="#FFFFFF" />
+  <g data-layer="boundaries">
+    <rect x="24" y="24" width="1052" height="412" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5" stroke-dasharray="8 5" />
+  </g>
+  <g data-layer="connectors">
+    <polyline points="274,140 302,140 302,125 345,125" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="336,121 345,125 336,129" />
+    <polyline points="302,140 302,245 345,245" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="336,241 345,245 336,249" />
+    <circle cx="302" cy="140" r="3.2" fill="#3048D9" />
+    <polyline points="274,334 345,334" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="336,330 345,334 336,338" />
+    <polyline points="614,125 676,125" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="667,121 676,125 667,129" />
+    <polyline points="614,245 648,245 648,143 676,143" fill="none" stroke="#3048D9" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#3048D9" points="667,139 676,143 667,147" />
+    <polyline points="614,334 676,334" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#64748B" points="667,330 676,334 667,338" />
+    <polyline points="849,125 979,125 979,189" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#64748B" points="983,180 979,189 975,180" />
+    <polyline points="849,334 979,334 979,285" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#64748B" points="975,294 979,285 983,294" />
+    <polyline points="614,261 909,261" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linejoin="round" />
+    <polygon fill="#64748B" points="900,257 909,261 900,265" />
+  </g>
+  <g data-layer="components">
+    <text x="44" y="55" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="17" fill="#0F2942" font-weight="700" text-anchor="start" data-safe-width="1012">Identity Service · :3001</text>
+    <rect x="49" y="103" width="225" height="74" rx="7" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="65" y="125.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#3048D9" font-weight="700" text-anchor="start" data-safe-width="194">AuthController</text>
+    <text x="65" y="145.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="194">login / refresh / logout</text>
+    <text x="65" y="165.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="194">change-password</text>
+    <rect x="49" y="297" width="225" height="74" rx="7" fill="#EFF6FF" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="65" y="329.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#3048D9" font-weight="700" text-anchor="start" data-safe-width="194">UsersController</text>
+    <text x="65" y="349.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="194">Hồ sơ · Nhân viên tra cứu KH</text>
+    <rect x="345" y="90" width="269" height="70" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="361" y="120.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#0F2942" font-weight="700" text-anchor="start" data-safe-width="238">AuthService</text>
+    <text x="361" y="140.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="238">Xác thực mật khẩu bằng bcrypt</text>
+    <rect x="345" y="210" width="269" height="70" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="361" y="240.1" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="17" fill="#0F2942" font-weight="700" text-anchor="start" data-safe-width="238">PasswordChangeService</text>
+    <text x="361" y="260.1" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="238">bcrypt · Khóa đổi mật khẩu</text>
+    <rect x="345" y="299" width="269" height="70" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="361" y="329.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#0F2942" font-weight="700" text-anchor="start" data-safe-width="238">UsersService</text>
+    <text x="361" y="349.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="15" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="238">Cập nhật và tra cứu người dùng</text>
+    <rect x="676" y="90" width="173" height="70" rx="7" fill="#ECFDF5" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="692" y="120.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="18" fill="#1D6A49" font-weight="700" text-anchor="start" data-safe-width="142">TokenService</text>
+    <text x="692" y="140.4" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="142">JWT · SHA-256 refresh</text>
+    <rect x="676" y="299" width="173" height="70" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+    <text x="692" y="329.1" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="17" fill="#0F2942" font-weight="700" text-anchor="start" data-safe-width="142">UserRepository</text>
+    <text x="692" y="349.1" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="13" fill="#334155" font-weight="400" text-anchor="start" data-safe-width="142">TypeORM · User</text>
+    <path d="M909 199V275a70.5 10 0 0 0 141 0V199Z" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" />
+    <ellipse cx="979.5" cy="199" rx="70.5" ry="10" fill="#EFF6FF" stroke="#64748B" stroke-width="1.5" />
+    <text x="979.5" y="229" font-family="'JetBrains Mono', Consolas, monospace" font-size="15" fill="#0F2942" font-weight="700" text-anchor="middle" data-safe-width="119">identity_db</text>
+    <text x="979.5" y="247" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" fill="#334155" font-weight="400" text-anchor="middle" data-safe-width="119">users</text>
+    <text x="979.5" y="265" font-family="'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" font-size="14" fill="#334155" font-weight="400" text-anchor="middle" data-safe-width="119">refresh_tokens</text>
+  </g>
+  <g data-layer="annotations" />
+</svg>
