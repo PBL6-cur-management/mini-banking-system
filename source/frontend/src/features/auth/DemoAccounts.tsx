@@ -21,19 +21,22 @@ export function DemoAccounts({ onPick }: { onPick: (email: string, password: str
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex min-h-11 w-full items-center justify-between py-3 font-medium text-gray-600"
+        className="demo-account-toggle"
       >
-        Tài khoản demo
-        <ChevronDown className={`size-4 transition ${open ? 'rotate-180' : ''}`} />
+        <span>
+          <span className="demo-account-title">Tài khoản demo</span>
+          <span className="demo-account-caption">Chọn để điền nhanh</span>
+        </span>
+        <ChevronDown className={open ? 'demo-chevron is-open' : 'demo-chevron'} />
       </button>
       {open && (
-        <ul className="divide-y divide-gray-100 border-t border-gray-100">
+        <ul className="demo-account-list">
           {DEMO_ACCOUNTS.map((a) => (
             <li key={a.email}>
               <button
                 type="button"
                 onClick={() => onPick(a.email, a.password)}
-                className="w-full px-4 py-2.5 text-left hover:bg-brand-50"
+                className="demo-account-option"
               >
                 <span className="block font-medium text-ink">{a.label}</span>
                 <span className="text-xs text-gray-500">{a.email}</span>
