@@ -47,10 +47,13 @@ export function RegisterPage() {
 
   return (
     <div className="auth-form">
-      <h1 className="text-[28px] font-bold tracking-tight text-ink">Đăng ký</h1>
-      <p className="mb-7 mt-2 text-sm text-gray-500">Tạo hồ sơ khách hàng để sử dụng MiniBank.</p>
+      <div className="auth-form-heading">
+        <p className="auth-form-kicker">Tài khoản mới</p>
+        <h1>Đăng ký</h1>
+        <p>Tạo hồ sơ khách hàng để trải nghiệm các chức năng của MiniBank.</p>
+      </div>
 
-      <form onSubmit={handleSubmit((v) => signUp.mutate(v))} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit((v) => signUp.mutate(v))} className="auth-form-fields" noValidate>
         {showAlert && (
           <Alert
             tone="error"
@@ -59,36 +62,52 @@ export function RegisterPage() {
             {describeError(signUp.error)}
           </Alert>
         )}
-        <TextField label="Họ và tên" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
-        <TextField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+        <TextField
+          label="Họ và tên"
+          autoComplete="name"
+          placeholder="Nguyễn Văn An"
+          error={errors.fullName?.message}
+          {...register('fullName')}
+        />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          placeholder="vidu@email.com"
+          error={errors.email?.message}
+          {...register('email')}
+        />
         <TextField
           label="Số điện thoại"
           type="tel"
           autoComplete="tel"
           inputMode="numeric"
+          placeholder="0912 345 678"
           error={errors.phone?.message}
           {...register('phone')}
         />
         <PasswordField
           label="Mật khẩu"
           autoComplete="new-password"
+          placeholder="Tối thiểu 8 ký tự"
           error={errors.password?.message}
           {...register('password')}
         />
         <PasswordField
           label="Nhập lại mật khẩu"
           autoComplete="new-password"
+          placeholder="Nhập lại mật khẩu"
           error={errors.confirmPassword?.message}
           {...register('confirmPassword')}
         />
-        <Button type="submit" className="w-full" loading={signUp.isPending}>
+        <Button type="submit" className="auth-submit" loading={signUp.isPending}>
           Đăng ký
         </Button>
       </form>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
+      <p className="auth-switch">
         Đã có tài khoản?{' '}
-        <Link to={PATHS.login} className="font-medium text-brand-600 hover:underline">
+        <Link to={PATHS.login}>
           Đăng nhập
         </Link>
       </p>

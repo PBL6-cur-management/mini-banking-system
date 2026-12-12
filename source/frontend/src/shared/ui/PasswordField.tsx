@@ -15,7 +15,9 @@ export const PasswordField = forwardRef<HTMLInputElement, Omit<TextFieldProps, '
             type="button"
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-            className="rounded p-1.5 text-gray-500 hover:text-ink"
+            aria-pressed={visible}
+            title={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+            className="flex size-10 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-ink"
           >
             {visible ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
           </button>
