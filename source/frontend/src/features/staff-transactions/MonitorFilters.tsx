@@ -11,13 +11,13 @@ const STATUS_FILTER_LABEL: Record<TxnStatus, string> = {
   PENDING: 'Mới tạo', FUNDS_HELD: 'Đã giữ tiền', PAYMENT_CONFIRMED: 'Đang hoàn tất', COMPENSATING: 'Đang hoàn tiền', COMPLETED: 'Thành công', FAILED: 'Thất bại',
 };
 const KINDS: TxnKind[] = ['TRANSFER', 'BILL_PAYMENT'];
-const SELECT_CLASS = 'mt-1 block h-12 w-full min-w-0 rounded-lg border border-gray-300 bg-gray-50 px-3';
+const SELECT_CLASS = 'mt-1 block h-12 w-full min-w-0 rounded-lg border border-gray-300 bg-gray-50 px-3 text-sm text-ink outline-none focus:border-brand-600 focus:bg-white focus:ring-1 focus:ring-brand-600';
 
 export function MonitorFilters({ value, onChange }: { value: TransactionsQuery; onChange: (query: TransactionsQuery) => void }) {
   const set = (patch: Partial<TransactionsQuery>) => onChange({ ...value, ...patch });
   return (
-    <div className="mb-5 grid items-end gap-3 border-b border-gray-200 pb-5 lg:grid-cols-[minmax(0,1fr)_auto]">
-      <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-6">
+    <div className="staff-filter-layout">
+      <div className="staff-filter-fields">
       <UuidField label="Mã giao dịch" value={value.id} onCommit={(id) => set({ id })} />
       <UuidField label="Mã khách hàng" value={value.userId} onCommit={(userId) => set({ userId })} />
       <label className="text-sm">Loại
@@ -35,7 +35,7 @@ export function MonitorFilters({ value, onChange }: { value: TransactionsQuery; 
       <TextField label="Từ ngày" type="date" lang="vi" value={value.from ?? ''} max={value.to} onChange={(e) => set({ from: e.target.value || undefined })} />
       <TextField label="Đến ngày" type="date" lang="vi" value={value.to ?? ''} min={value.from} onChange={(e) => set({ to: e.target.value || undefined })} />
       </div>
-      <Button variant="ghost" className="h-12 justify-self-end px-3" onClick={() => onChange({})}>Xóa lọc</Button>
+      <Button variant="secondary" className="staff-filter-reset" onClick={() => onChange({})}>Xóa lọc</Button>
     </div>
   );
 }
