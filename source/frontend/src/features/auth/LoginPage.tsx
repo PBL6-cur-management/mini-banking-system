@@ -41,10 +41,13 @@ export function LoginPage() {
 
   return (
     <div className="auth-form">
-      <h1 className="text-[28px] font-bold tracking-tight text-ink">Đăng nhập</h1>
-      <p className="mb-7 mt-2 text-sm text-gray-500">Đăng nhập để tiếp tục với tài khoản MiniBank.</p>
+      <div className="auth-form-heading">
+        <p className="auth-form-kicker">MiniBank</p>
+        <h1>Đăng nhập</h1>
+        <p>Chào mừng bạn quay lại. Tiếp tục quản lý tài khoản mô phỏng.</p>
+      </div>
 
-      <form onSubmit={handleSubmit((v) => login.mutate(v))} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit((v) => login.mutate(v))} className="auth-form-fields" noValidate>
         {login.error && (
           <Alert
             tone="error"
@@ -53,21 +56,29 @@ export function LoginPage() {
             {describeError(login.error, ERROR_OVERRIDES)}
           </Alert>
         )}
-        <TextField label="Email" type="email" autoComplete="username" error={errors.email?.message} {...register('email')} />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="username"
+          placeholder="vidu@email.com"
+          error={errors.email?.message}
+          {...register('email')}
+        />
         <PasswordField
           label="Mật khẩu"
           autoComplete="current-password"
+          placeholder="Nhập mật khẩu"
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" className="w-full" loading={login.isPending}>
+        <Button type="submit" className="auth-submit" loading={login.isPending}>
           Đăng nhập
         </Button>
       </form>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
+      <p className="auth-switch">
         Chưa có tài khoản?{' '}
-        <Link to={PATHS.register} className="font-medium text-brand-600 hover:underline">
+        <Link to={PATHS.register}>
           Đăng ký
         </Link>
       </p>
