@@ -1,0 +1,148 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-script
+  namespace: minibank
+data:
+  01-init-databases.sh: |
+    #!/bin/sh
+    set -eu
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+      CREATE USER identity_user WITH PASSWORD '${IDENTITY_DB_PASSWORD}';
+      CREATE DATABASE identity_db OWNER identity_user;
+      REVOKE ALL ON DATABASE identity_db FROM PUBLIC;
+
+      CREATE USER account_user WITH PASSWORD '${ACCOUNT_DB_PASSWORD}';
+      CREATE DATABASE account_db OWNER account_user;
+      REVOKE ALL ON DATABASE account_db FROM PUBLIC;
+
+      CREATE USER transaction_user WITH PASSWORD '${TRANSACTION_DB_PASSWORD}';
+      CREATE DATABASE transaction_db OWNER transaction_user;
+      REVOKE ALL ON DATABASE transaction_db FROM PUBLIC;
+
+      CREATE USER payment_user WITH PASSWORD '${PAYMENT_DB_PASSWORD}';
+      CREATE DATABASE payment_db OWNER payment_user;
+      REVOKE ALL ON DATABASE payment_db FROM PUBLIC;
+
+      CREATE USER report_user WITH PASSWORD '${REPORT_DB_PASSWORD}';
+      CREATE DATABASE report_db OWNER report_user;
+      REVOKE ALL ON DATABASE report_db FROM PUBLIC;
+    EOSQL
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pgdata
+  namespace: minibank
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: oci-bv
+  resources:
+    requests:
+      storage: 50Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: minibank
+spec:
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+  clusterIP: None
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: minibank
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      nodeSelector:
+        role: data
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:16-alpine
+          ports:
+            - containerPort: 5432
+              name: postgres
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minibank-secrets
+                  key: POSTGRES_PASSWORD
+            - name: IDENTITY_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minibank-secrets
+                  key: IDENTITY_DB_PASSWORD
+            - name: ACCOUNT_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minibank-secrets
+                  key: ACCOUNT_DB_PASSWORD
+            - name: TRANSACTION_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minibank-secrets
+                  key: TRANSACTION_DB_PASSWORD
+            - name: PAYMENT_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minibank-secrets
+                  key: PAYMENT_DB_PASSWORD
+            - name: REPORT_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minibank-secrets
+                  key: REPORT_DB_PASSWORD
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+            - name: init-script
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 600m
+              memory: 1Gi
+      volumes:
+        - name: pgdata
+          persistentVolumeClaim:
+            claimName: postgres-pgdata
+        - name: init-script
+          configMap:
+            name: postgres-init-script
+            defaultMode: 0755

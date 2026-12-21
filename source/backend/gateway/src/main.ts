@@ -15,6 +15,8 @@ const CONTENT_DISPOSITION_HEADER = 'content-disposition';
 async function bootstrap(): Promise<void> {
   // A body parser would consume the stream before the proxy can forward it.
   const app = await NestFactory.create(AppModule, { bodyParser: false, logger: new StructuredLogger('api-gateway') });
+  // Trust the single Ingress hop (OCI NLB is L4 passthrough) so login rate limiting tracks real client IPs.
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.enableCors({
     origin: config.corsOrigins,
     exposedHeaders: [REQUEST_ID_HEADER, IDEMPOTENT_REPLAYED_HEADER, CONTENT_DISPOSITION_HEADER],

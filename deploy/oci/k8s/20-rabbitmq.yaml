@@ -1,0 +1,138 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rabbitmq-config
+  namespace: minibank
+data:
+  rabbitmq.conf: |
+    load_definitions = /etc/rabbitmq/rendered/definitions.json
+    management.tcp.port = 15672
+  render-definitions.sh: |
+    #!/bin/sh
+    set -eu
+    cat <<EOF > /rendered/definitions.json
+    {
+      "users": [
+        {
+          "name": "${RABBITMQ_USER}",
+          "password": "${RABBITMQ_PASS}",
+          "tags": ["administrator"]
+        }
+      ],
+      "vhosts": [{ "name": "/" }],
+      "permissions": [
+        { "user": "${RABBITMQ_USER}", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*" }
+      ],
+      "exchanges": [
+        { "name": "minibank.events", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+      ],
+      "queues": [
+        { "name": "report.events", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} }
+      ],
+      "bindings": [
+        { "source": "minibank.events", "vhost": "/", "destination": "report.events", "destination_type": "queue", "routing_key": "transaction.*", "arguments": {} },
+        { "source": "minibank.events", "vhost": "/", "destination": "report.events", "destination_type": "queue", "routing_key": "account.*", "arguments": {} }
+      ]
+    }
+    EOF
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  namespace: minibank
+spec:
+  selector:
+    app: rabbitmq
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+    - name: management
+      port: 15672
+      targetPort: 15672
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq
+  namespace: minibank
+spec:
+  serviceName: rabbitmq
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rabbitmq
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+    spec:
+      nodeSelector:
+        role: data
+      initContainers:
+        - name: render-definitions
+          image: docker.io/library/busybox:1.36
+          command: ["/bin/sh", "/scripts/render-definitions.sh"]
+          env:
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: minibank-secrets
+                  key: RABBITMQ_USER
+            - name: RABBITMQ_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: minibank-secrets
+                  key: RABBITMQ_PASS
+          volumeMounts:
+            - name: config
+              mountPath: /scripts
+            - name: rendered
+              mountPath: /rendered
+      containers:
+        - name: rabbitmq
+          image: docker.io/library/rabbitmq:3-management-alpine
+          ports:
+            - containerPort: 5672
+              name: amqp
+            - containerPort: 15672
+              name: management
+          volumeMounts:
+            - name: config
+              mountPath: /etc/rabbitmq/rabbitmq.conf
+              subPath: rabbitmq.conf
+            - name: rendered
+              mountPath: /etc/rabbitmq/rendered
+            - name: data
+              mountPath: /var/lib/rabbitmq
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_connectivity"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "ping"]
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+      volumes:
+        - name: config
+          configMap:
+            name: rabbitmq-config
+            defaultMode: 0755
+        - name: rendered
+          emptyDir: {}
+        - name: data
+          hostPath:
+            path: /var/lib/minibank-rabbitmq
+            type: DirectoryOrCreate
