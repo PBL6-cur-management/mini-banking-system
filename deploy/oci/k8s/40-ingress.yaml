@@ -55,9 +55,6 @@ metadata:
   namespace: minibank
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
-    nginx.ingress.kubernetes.io/auth-type: basic
-    nginx.ingress.kubernetes.io/auth-secret: rabbitmq-basic-auth
-    nginx.ingress.kubernetes.io/auth-realm: "MiniBank RabbitMQ Ops Authentication"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
 spec:
   ingressClassName: nginx
